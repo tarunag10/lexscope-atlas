@@ -192,9 +192,9 @@
       } from "./engine.js";
       import {
         STORAGE_KEY, PROFILES_KEY, THEME_KEY, API_KEYS_KEY, TODAY,
-        getApiKeys, initTheme, toggleTheme, updateThemeIcon, showToast,
+        initTheme, toggleTheme, updateThemeIcon, showToast,
         storeResults, renderNav, initPage, loadCatalog, callAI, escapeHtml, safeUrl,
-        setBtnLoading, showSkeleton
+        setBtnLoading, showSkeleton, searchNews
       } from "./shared.js";
       let adminMode = false;
       let lastResults = null;
@@ -321,33 +321,30 @@
         const cached = sessionStorage.getItem("lexscope_news");
         if (cached) { panel.innerHTML = cached; return; }
 
-        const keys = getApiKeys();
-        if (!keys.gnews) {
-          panel.innerHTML = `<div class="news-apikey-prompt">GNews API key required for regulatory news.<br><a href="settings.html" class="subtle" style="display:inline-block;padding:8px 16px;border-radius:8px;background:var(--subtle-bg);color:var(--ink);text-decoration:none;font-weight:600">Open Settings</a></div>`;
-          return;
-        }
-
         const cancelSkeleton = showSkeleton(panel, "card", 3);
         const applicable = results.filter(r => r.applicable).sort((a, b) => b.confidence - a.confidence).slice(0, 3);
         const queries = applicable.map(r => r.name.split(/[\s(]/)[0]).filter(Boolean);
         if (!queries.length) queries.push("regulatory compliance");
 
         let articles = [];
+        let missingKey = false;
         for (const q of queries.slice(0, 3)) {
           try {
-            const resp = await fetch(`https://gnews.io/api/v4/search?q=${encodeURIComponent(q + " regulation")}&lang=en&max=3&apikey=${keys.gnews}`);
-            if (resp.ok) {
-              const data = await resp.json();
-              if (data.articles) articles.push(...data.articles);
-            }
-          } catch {}
+            articles.push(...(await searchNews(q + " regulation", 3)));
+          } catch (err) {
+            if (err.message === "NO_NEWS_KEY") { missingKey = true; break; }
+          }
+        }
+        cancelSkeleton();
+        if (missingKey) {
+          panel.innerHTML = `<div class="news-apikey-prompt">News needs a GNews key. Ask the site owner to set GNEWS_API_KEY on the server, or add your own key in Settings.<br><a href="settings.html" class="subtle" style="display:inline-block;padding:8px 16px;border-radius:8px;background:var(--subtle-bg);color:var(--ink);text-decoration:none;font-weight:600">Open Settings</a></div>`;
+          return;
         }
 
         // Dedupe by title
         const seen = new Set();
         articles = articles.filter(a => { if (seen.has(a.title)) return false; seen.add(a.title); return true; });
 
-        cancelSkeleton();
         if (!articles.length) {
           panel.innerHTML = `<div class="hint" style="text-align:center;padding:20px">No news articles found.</div>`;
           return;

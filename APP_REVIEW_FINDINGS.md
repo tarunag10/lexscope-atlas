@@ -35,8 +35,8 @@ Recommendation: prefer DOM APIs and `textContent`, or use `escapeHtml` before te
 ### Finding 3: API keys are exposed from the browser
 
 - Priority: P1
-- Status: Not fixed
-- File: `shared.js`
+- Status: Partly fixed — the server proxy exists (`api/ai.js`, `api/news.js`); the browser key remains as a fallback
+- File: `shared.js`, `api/ai.js`, `api/news.js`
 - Line: 13
 
 OpenAI, Gemini, Groq, GNews, and Supabase keys are stored in localStorage and sent directly from client code. For a public Vercel app, this makes user keys accessible to any script running on the origin and prevents server-side rate limiting, auditing, or abuse protection.

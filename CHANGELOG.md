@@ -1,5 +1,28 @@
 # Changelog — LexScope Atlas
 
+## Unreleased — API keys move behind a server proxy
+
+### New
+- `api/ai.js`: `POST /api/ai` proxies Gemini, OpenAI and Groq. The key comes from the server environment (`GEMINI_API_KEY`, `OPENAI_API_KEY`, `GROQ_API_KEY`, optional `AI_PROVIDER`)
+- `api/news.js`: `POST /api/news` proxies GNews with `GNEWS_API_KEY`
+- `lib/ai-providers.js`: one place for provider URLs, models and response parsing, used by the proxy
+- `lib/rate-limit.js`: per-IP limit on the proxy. One client gets 20 calls a minute for AI and 20 for news; over that it gets `429` with a `Retry-After` header and a plain message
+- `.env.example`: the variable names, with no values
+
+### Changed
+- `shared.js`: `callAI()`, `callAIChat()` and the new `searchNews()` call the proxy first. They fall back to a browser key only when the proxy answers `404`, `405` or `501`
+- `index.html`, `news.html`: news loading uses `searchNews()`; the API-key prompt now names the server variable
+- `settings.html`: copy explains that browser keys are only a fallback
+
+### Limits
+- The rate-limit counters live in memory, so each serverless instance counts on its own. A client that hits many instances can go over the limit.
+- Requests still fall back to a browser key when no server key is set, so a user's own key is still visible to that tab.
+
+### Tests
+- New `tests/ai-proxy.test.js`: 18 tests for provider requests, proxy-first calls, the fallback and news search
+- New `tests/rate-limit.test.js`: 11 tests for the IP read, the window, the `429` reply and both proxy handlers
+- Total suite: 139 tests across 7 files
+
 ## Unreleased — Loading and error states
 
 ### Improvements

@@ -1,4 +1,11 @@
 import { canonicalize } from "./engine.js";
+import {
+  DEFAULT_PROVIDER,
+  isKnownProvider,
+  providerRequest,
+  readProviderError,
+  readProviderText,
+} from "./lib/ai-providers.js";
 
 // ── Shared Constants ──
 export const STORAGE_KEY = "lexscope_atlas_imports_v1";
@@ -322,125 +329,72 @@ export async function loadCatalog() {
   return mergeLocalImports(remote);
 }
 
-// ── Multi-Provider AI ──
+// ── AI and News: server proxy first, browser key as fallback ──
+const PROXY = { ai: "/api/ai", news: "/api/news" };
+
+// Returns null when the proxy is missing (static hosting, or no server key).
+async function callProxy(path, payload) {
+  let response;
+  try {
+    response = await fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  } catch (_err) {
+    return null;
+  }
+  if (response.status === 404 || response.status === 405 || response.status === 501) return null;
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
+  return data;
+}
+
+function selectedProvider() {
+  const provider = getApiKeys().aiProvider || DEFAULT_PROVIDER;
+  return isKnownProvider(provider) ? provider : DEFAULT_PROVIDER;
+}
+
+// Direct call with the user's own key. Only used when there is no proxy.
+async function callProviderDirect(input) {
+  const provider = selectedProvider();
+  const apiKey = getApiKeys()[provider];
+  if (!apiKey) throw new Error("NO_KEY");
+  const spec = providerRequest(provider, { ...input, apiKey });
+  const response = await fetch(spec.url, {
+    method: "POST",
+    headers: spec.headers,
+    body: JSON.stringify(spec.body),
+  });
+  const data = await response.json().catch(() => ({}));
+  const error = readProviderError(data);
+  if (error) throw new Error(error);
+  return readProviderText(provider, data);
+}
+
 export async function callAI(prompt) {
-  const keys = getApiKeys();
-  const provider = keys.aiProvider || "gemini";
-
-  if (provider === "gemini") {
-    if (!keys.gemini) throw new Error("NO_KEY");
-    const resp = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${keys.gemini}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: prompt }] }]
-        })
-      }
-    );
-    const data = await resp.json();
-    if (data.error) throw new Error(data.error.message || "Gemini API error");
-    return data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-  }
-
-  if (provider === "openai") {
-    if (!keys.openai) throw new Error("NO_KEY");
-    const resp = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${keys.openai}`
-      },
-      body: JSON.stringify({
-        model: "gpt-4o-mini",
-        messages: [{ role: "user", content: prompt }]
-      })
-    });
-    const data = await resp.json();
-    if (data.error) throw new Error(data.error.message || "OpenAI API error");
-    return data?.choices?.[0]?.message?.content || "";
-  }
-
-  if (provider === "groq") {
-    if (!keys.groq) throw new Error("NO_KEY");
-    const resp = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${keys.groq}`
-      },
-      body: JSON.stringify({
-        model: "llama-3.3-70b-versatile",
-        messages: [{ role: "user", content: prompt }]
-      })
-    });
-    const data = await resp.json();
-    if (data.error) throw new Error(data.error.message || "Groq API error");
-    return data?.choices?.[0]?.message?.content || "";
-  }
-
-  throw new Error("NO_KEY");
+  const proxied = await callProxy(PROXY.ai, { prompt });
+  if (proxied) return proxied.text || "";
+  return callProviderDirect({ prompt });
 }
 
 export async function callAIChat(messages) {
+  const proxied = await callProxy(PROXY.ai, { messages });
+  if (proxied) return proxied.text || "";
+  return callProviderDirect({ messages });
+}
+
+// Returns news articles. Throws NO_NEWS_KEY when neither proxy nor key is set.
+export async function searchNews(query, max = 3) {
+  const proxied = await callProxy(PROXY.news, { query, max });
+  if (proxied) return Array.isArray(proxied.articles) ? proxied.articles : [];
+
   const keys = getApiKeys();
-  const provider = keys.aiProvider || "gemini";
-
-  if (provider === "gemini") {
-    if (!keys.gemini) throw new Error("NO_KEY");
-    const contents = messages.map(m => ({
-      role: m.role === "assistant" ? "model" : m.role,
-      parts: [{ text: m.content }]
-    }));
-    const resp = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${keys.gemini}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contents })
-      }
-    );
-    const data = await resp.json();
-    if (data.error) throw new Error(data.error.message || "Gemini API error");
-    return data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-  }
-
-  if (provider === "openai") {
-    if (!keys.openai) throw new Error("NO_KEY");
-    const resp = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${keys.openai}`
-      },
-      body: JSON.stringify({
-        model: "gpt-4o-mini",
-        messages: messages.map(m => ({ role: m.role, content: m.content }))
-      })
-    });
-    const data = await resp.json();
-    if (data.error) throw new Error(data.error.message || "OpenAI API error");
-    return data?.choices?.[0]?.message?.content || "";
-  }
-
-  if (provider === "groq") {
-    if (!keys.groq) throw new Error("NO_KEY");
-    const resp = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${keys.groq}`
-      },
-      body: JSON.stringify({
-        model: "llama-3.3-70b-versatile",
-        messages: messages.map(m => ({ role: m.role, content: m.content }))
-      })
-    });
-    const data = await resp.json();
-    if (data.error) throw new Error(data.error.message || "Groq API error");
-    return data?.choices?.[0]?.message?.content || "";
-  }
-
-  throw new Error("NO_KEY");
+  if (!keys.gnews) throw new Error("NO_NEWS_KEY");
+  const response = await fetch(
+    `https://gnews.io/api/v4/search?q=${encodeURIComponent(query)}&lang=en&max=${max}&apikey=${encodeURIComponent(keys.gnews)}`
+  );
+  if (!response.ok) throw new Error(`News request failed (${response.status})`);
+  const data = await response.json().catch(() => ({}));
+  return Array.isArray(data.articles) ? data.articles : [];
 }

@@ -29,6 +29,28 @@ This runs:
   Then open [http://localhost:4173/index.html](http://localhost:4173/index.html).
 - Vercel deploy: `vercel --prod -y`
 
+## Keep API keys off the browser (optional server proxy)
+
+The browser calls two small serverless functions first:
+
+| Route | Purpose | Server environment variable |
+|-------|---------|-----------------------------|
+| `POST /api/ai` | AI chat and summaries (`{ prompt }` or `{ messages }`, optional `{ provider }`) | `GEMINI_API_KEY`, `OPENAI_API_KEY` or `GROQ_API_KEY` |
+| `POST /api/news` | Regulatory news (`{ query, max }`) | `GNEWS_API_KEY` |
+
+When a server key is set, the key never reaches the browser. When it is not set, the
+function answers `501 PROXY_NOT_CONFIGURED` and the app falls back to the user's own
+key from Settings. On static hosting without functions the route answers `404` and the
+same fallback runs.
+
+Both routes allow 20 calls a minute from one IP address. A call over that limit gets
+`429` with a `Retry-After` header, and never reaches the provider. The counters live in
+memory (`lib/rate-limit.js`), so each serverless instance counts on its own.
+
+Set the variables in the hosting dashboard (for Vercel: Project → Settings →
+Environment Variables), or copy `.env.example` for local work. Never put a key in a
+file that is committed.
+
 ## Add more countries automatically later
 Edit `data/regulation_sources.json` and add sources.
 
@@ -41,6 +63,7 @@ Each source should produce LexScope regulation schema (or CSV columns used by im
 
 ## Key files
 - App UI + logic: `index.html`
+- Server proxy for AI and news: `api/ai.js`, `api/news.js`, `lib/ai-providers.js`, `lib/rate-limit.js`
 - Seed pack: `data/regulations.seed.json`
 - Source registry: `data/regulation_sources.json`
 - Example country source: `data/sources/india.fintech.json`
