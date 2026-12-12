@@ -332,6 +332,25 @@ export async function loadCatalog() {
 // ── AI and News: server proxy first, browser key as fallback ──
 const PROXY = { ai: "/api/ai", news: "/api/news" };
 
+// Set on the error of a call the server proxy refused because of the rate limit.
+export const RATE_LIMIT_CODE = "RATE_LIMITED";
+const RATE_LIMIT_FALLBACK_SECONDS = 60;
+
+function rateLimitError(retryAfter) {
+  const seconds = Math.max(1, Math.round(Number(retryAfter) || RATE_LIMIT_FALLBACK_SECONDS));
+  const error = new Error(
+    `Too many requests. Try again in ${seconds} ${seconds === 1 ? "second" : "seconds"}.`
+  );
+  error.code = RATE_LIMIT_CODE;
+  error.retryAfter = seconds;
+  return error;
+}
+
+// The message to show for a rate-limited call, or "" for any other error.
+export function rateLimitMessage(err) {
+  return err?.code === RATE_LIMIT_CODE ? err.message : "";
+}
+
 // Returns null when the proxy is missing (static hosting, or no server key).
 async function callProxy(path, payload) {
   let response;
@@ -346,6 +365,10 @@ async function callProxy(path, payload) {
   }
   if (response.status === 404 || response.status === 405 || response.status === 501) return null;
   const data = await response.json().catch(() => ({}));
+  if (response.status === 429) {
+    const headerSeconds = Number(response.headers?.get?.("Retry-After"));
+    throw rateLimitError(data.retryAfter || headerSeconds);
+  }
   if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
   return data;
 }

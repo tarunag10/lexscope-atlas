@@ -24,7 +24,7 @@ export default async function handler(req, res) {
   }
 
   // Count every call per IP, so one client cannot spend the server key.
-  if (rateLimitGuard(req, res, "news")) return;
+  if (await rateLimitGuard(req, res, "news")) return;
 
   const body = readBody(req);
   if (!body) return res.status(400).json({ error: "Invalid JSON body" });

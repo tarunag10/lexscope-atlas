@@ -39,7 +39,7 @@
     </main>
 
     <script type="module">
-      import { initPage, getStoredResults, getStoredProfile, showToast, callAIChat } from "./shared.js";
+      import { initPage, getStoredResults, getStoredProfile, showToast, callAIChat, rateLimitMessage } from "./shared.js";
 
       initPage("chat");
 
@@ -93,6 +93,8 @@
           const typing = document.getElementById("chatTyping");
           if (err.message === "NO_KEY") {
             if (typing) typing.outerHTML = `<div class="chat-msg system">AI key required. <a href="settings.html">Open Settings</a> to add one.</div>`;
+          } else if (rateLimitMessage(err)) {
+            if (typing) typing.outerHTML = `<div class="chat-msg system">${escapeHtml(rateLimitMessage(err))}</div>`;
           } else {
             if (typing) typing.outerHTML = `<div class="chat-msg system">Error: ${escapeHtml(err.message)}</div>`;
           }

@@ -31,7 +31,7 @@
     </main>
 
     <script type="module">
-      import { initPage, getStoredResults, showToast, escapeHtml, safeUrl, showSkeleton, searchNews } from "./shared.js";
+      import { initPage, getStoredResults, showToast, escapeHtml, safeUrl, showSkeleton, searchNews, rateLimitMessage } from "./shared.js";
 
       initPage("news");
 
@@ -51,14 +51,23 @@
 
         let articles = [];
         let missingKey = false;
+        let limitedMessage = "";
         for (const q of queries.slice(0, 3)) {
           try {
             articles.push(...(await searchNews(q + " regulation", 3)));
           } catch (err) {
             if (err.message === "NO_NEWS_KEY") { missingKey = true; break; }
+            limitedMessage = rateLimitMessage(err);
+            if (limitedMessage) break;
           }
         }
         cancelSkeleton();
+
+        if (limitedMessage) {
+          feed.innerHTML = `<div class="hint" role="status" style="text-align:center;padding:20px;color:var(--no-accent)">${escapeHtml(limitedMessage)}</div>`;
+          feed.removeAttribute("aria-busy");
+          return;
+        }
 
         if (missingKey) {
           feed.innerHTML = `<div class="news-apikey-prompt">

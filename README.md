@@ -44,8 +44,17 @@ key from Settings. On static hosting without functions the route answers `404` a
 same fallback runs.
 
 Both routes allow 20 calls a minute from one IP address. A call over that limit gets
-`429` with a `Retry-After` header, and never reaches the provider. The counters live in
-memory (`lib/rate-limit.js`), so each serverless instance counts on its own.
+`429` with a `Retry-After` header, and never reaches the provider. The pages then show
+"Too many requests. Try again in N seconds."
+
+The counters live in a shared Redis store, so the limit holds across every serverless
+instance. Set `KV_REST_API_URL` and `KV_REST_API_TOKEN` (Vercel KV), or
+`UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (Upstash). The code is in
+`lib/rate-limit.js` and needs no npm package: it calls the REST API with `fetch`.
+
+Without a store the counters fall back to one instance's memory, which is enough for
+local work only. If the store fails, the call is allowed, so an outage does not stop
+the app.
 
 Set the variables in the hosting dashboard (for Vercel: Project → Settings →
 Environment Variables), or copy `.env.example` for local work. Never put a key in a

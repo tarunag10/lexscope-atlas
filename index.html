@@ -194,7 +194,7 @@
         STORAGE_KEY, PROFILES_KEY, THEME_KEY, API_KEYS_KEY, TODAY,
         initTheme, toggleTheme, updateThemeIcon, showToast,
         storeResults, renderNav, initPage, loadCatalog, callAI, escapeHtml, safeUrl,
-        setBtnLoading, showSkeleton, searchNews
+        setBtnLoading, showSkeleton, searchNews, rateLimitMessage
       } from "./shared.js";
       let adminMode = false;
       let lastResults = null;
@@ -236,7 +236,8 @@
           if (err.message === "NO_KEY") {
             slot.innerHTML = `<div class="summary-inline" style="color:var(--muted)">Add an AI key in <a href="settings.html">Settings</a> to use AI Summarize.</div>`;
           } else {
-            slot.innerHTML = `<div class="summary-inline" style="color:var(--no-accent)">Error: ${escapeHtml(err.message)}</div>`;
+            const message = rateLimitMessage(err) || `Error: ${err.message}`;
+            slot.innerHTML = `<div class="summary-inline" style="color:var(--no-accent)">${escapeHtml(message)}</div>`;
           }
         } finally {
           btn.classList.remove("loading");
@@ -328,14 +329,21 @@
 
         let articles = [];
         let missingKey = false;
+        let limitedMessage = "";
         for (const q of queries.slice(0, 3)) {
           try {
             articles.push(...(await searchNews(q + " regulation", 3)));
           } catch (err) {
             if (err.message === "NO_NEWS_KEY") { missingKey = true; break; }
+            limitedMessage = rateLimitMessage(err);
+            if (limitedMessage) break;
           }
         }
         cancelSkeleton();
+        if (limitedMessage) {
+          panel.innerHTML = `<div class="hint" style="text-align:center;padding:20px;color:var(--no-accent)">${escapeHtml(limitedMessage)}</div>`;
+          return;
+        }
         if (missingKey) {
           panel.innerHTML = `<div class="news-apikey-prompt">News needs a GNews key. Ask the site owner to set GNEWS_API_KEY on the server, or add your own key in Settings.<br><a href="settings.html" class="subtle" style="display:inline-block;padding:8px 16px;border-radius:8px;background:var(--subtle-bg);color:var(--ink);text-decoration:none;font-weight:600">Open Settings</a></div>`;
           return;

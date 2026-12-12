@@ -7,6 +7,8 @@
 - `api/news.js`: `POST /api/news` proxies GNews with `GNEWS_API_KEY`
 - `lib/ai-providers.js`: one place for provider URLs, models and response parsing, used by the proxy
 - `lib/rate-limit.js`: per-IP limit on the proxy. One client gets 20 calls a minute for AI and 20 for news; over that it gets `429` with a `Retry-After` header and a plain message
+- The counters live in a shared Redis store (Vercel KV or Upstash, over the REST API with `fetch`), so the limit holds across serverless instances. `KV_REST_API_URL`/`KV_REST_API_TOKEN` or `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN` set it
+- `shared.js`: `rateLimitMessage(err)` gives the page text "Too many requests. Try again in N seconds." for a `429`, and the pages that call the proxy show it
 - `.env.example`: the variable names, with no values
 
 ### Changed
@@ -15,13 +17,13 @@
 - `settings.html`: copy explains that browser keys are only a fallback
 
 ### Limits
-- The rate-limit counters live in memory, so each serverless instance counts on its own. A client that hits many instances can go over the limit.
+- Without a shared store the counters fall back to one instance's memory. If the store fails, calls are allowed so an outage does not stop the app.
 - Requests still fall back to a browser key when no server key is set, so a user's own key is still visible to that tab.
 
 ### Tests
 - New `tests/ai-proxy.test.js`: 18 tests for provider requests, proxy-first calls, the fallback and news search
-- New `tests/rate-limit.test.js`: 11 tests for the IP read, the window, the `429` reply and both proxy handlers
-- Total suite: 139 tests across 7 files
+- New `tests/rate-limit.test.js`: 25 tests for the IP read, the memory and shared-store windows, the `429` reply, both proxy handlers, the browser message and the pages that show it
+- Total suite: 153 tests across 7 files
 
 ## Unreleased — Loading and error states
 

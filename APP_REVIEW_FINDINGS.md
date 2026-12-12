@@ -35,7 +35,7 @@ Recommendation: prefer DOM APIs and `textContent`, or use `escapeHtml` before te
 ### Finding 3: API keys are exposed from the browser
 
 - Priority: P1
-- Status: Partly fixed — the server proxy exists (`api/ai.js`, `api/news.js`); the browser key remains as a fallback
+- Status: Partly fixed — the server proxy exists (`api/ai.js`, `api/news.js`), it has a per-IP rate limit with counters in a shared Redis store, and the browser key remains only as a fallback
 - File: `shared.js`, `api/ai.js`, `api/news.js`
 - Line: 13
 
