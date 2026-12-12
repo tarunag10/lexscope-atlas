@@ -193,7 +193,8 @@
       import {
         STORAGE_KEY, PROFILES_KEY, THEME_KEY, API_KEYS_KEY, TODAY,
         getApiKeys, initTheme, toggleTheme, updateThemeIcon, showToast,
-        storeResults, renderNav, initPage, loadCatalog, callAI, escapeHtml, safeUrl
+        storeResults, renderNav, initPage, loadCatalog, callAI, escapeHtml, safeUrl,
+        setBtnLoading, showSkeleton
       } from "./shared.js";
       let adminMode = false;
       let lastResults = null;
@@ -326,7 +327,7 @@
           return;
         }
 
-        panel.innerHTML = `<div class="hint" style="text-align:center;padding:20px">Loading news...</div>`;
+        const cancelSkeleton = showSkeleton(panel, "card", 3);
         const applicable = results.filter(r => r.applicable).sort((a, b) => b.confidence - a.confidence).slice(0, 3);
         const queries = applicable.map(r => r.name.split(/[\s(]/)[0]).filter(Boolean);
         if (!queries.length) queries.push("regulatory compliance");
@@ -346,6 +347,7 @@
         const seen = new Set();
         articles = articles.filter(a => { if (seen.has(a.title)) return false; seen.add(a.title); return true; });
 
+        cancelSkeleton();
         if (!articles.length) {
           panel.innerHTML = `<div class="hint" style="text-align:center;padding:20px">No news articles found.</div>`;
           return;
@@ -598,34 +600,42 @@
       // ── Evaluate ──
       async function evaluate() {
         const btn = document.getElementById("runBtn");
-        btn.classList.add("loading");
-        btn.querySelector(".btn-icon").textContent = "\u27F3";
+        const resultsEl = document.getElementById("results");
+        const stopLoading = setBtnLoading(btn, "Evaluating…");
+        const cancelSkeleton = showSkeleton(resultsEl, "card", 3);
+        resultsEl.setAttribute("aria-busy", "true");
 
-        const profile = readProfile();
-        // Always include home jurisdiction in markets so domestic regulations apply
-        if (!profile.markets.includes(profile.jurisdiction)) {
-          profile.markets.push(profile.jurisdiction);
+        try {
+          const profile = readProfile();
+          // Always include home jurisdiction in markets so domestic regulations apply
+          if (!profile.markets.includes(profile.jurisdiction)) {
+            profile.markets.push(profile.jurisdiction);
+          }
+
+          const catalog = await loadCatalog();
+          const catalogMap = new Map(catalog.map(r => [r.code, r]));
+          const branchContext = evaluateBranchRules(profile);
+          const resolved = [];
+          for (const reg of catalog) {
+            const v = chooseVersion(reg, profile.as_of_date);
+            if (!v) continue;
+            resolved.push(evaluateOne(profile, reg, v, branchContext));
+          }
+          lastProfile = profile;
+          lastResults = resolved;
+          storeResults(profile, resolved);
+          renderResults(profile, resolved, catalogMap);
+          const catalogPill = document.getElementById("catalogPill");
+          if (catalogPill) catalogPill.textContent = `${catalog.length} regulations loaded`;
+          resultsEl.scrollIntoView({ behavior: "smooth", block: "start" });
+        } catch (err) {
+          resultsEl.innerHTML = `<section class="card"><div class="reason">Could not run the evaluation: ${escapeHtml(err.message)}</div><button class="subtle" type="button" id="retryEvalBtn">Try again</button></section>`;
+          document.getElementById("retryEvalBtn").addEventListener("click", evaluate);
+        } finally {
+          cancelSkeleton();
+          resultsEl.removeAttribute("aria-busy");
+          stopLoading();
         }
-
-        const catalog = await loadCatalog();
-        const catalogMap = new Map(catalog.map(r => [r.code, r]));
-        const branchContext = evaluateBranchRules(profile);
-        const resolved = [];
-        for (const reg of catalog) {
-          const v = chooseVersion(reg, profile.as_of_date);
-          if (!v) continue;
-          resolved.push(evaluateOne(profile, reg, v, branchContext));
-        }
-        lastProfile = profile;
-        lastResults = resolved;
-        storeResults(profile, resolved);
-        renderResults(profile, resolved, catalogMap);
-        const catalogPill = document.getElementById("catalogPill");
-        if (catalogPill) catalogPill.textContent = `${catalog.length} regulations loaded`;
-
-        btn.classList.remove("loading");
-        btn.querySelector(".btn-icon").textContent = "\u25B6";
-        document.getElementById("results").scrollIntoView({ behavior: "smooth", block: "start" });
       }
 
       // ── Import/Export ──

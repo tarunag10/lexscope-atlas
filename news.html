@@ -23,7 +23,7 @@
 
       <div class="page-card" id="newsContent">
         <h2>Regulatory News</h2>
-        <div id="newsFeed" style="text-align:center;padding:20px;color:var(--muted)">Loading...</div>
+        <div id="newsFeed" aria-busy="true"></div>
       </div>
 
       <div class="toast" id="toast"></div>
@@ -31,7 +31,7 @@
     </main>
 
     <script type="module">
-      import { initPage, getApiKeys, getStoredResults, showToast, escapeHtml, safeUrl } from "./shared.js";
+      import { initPage, getApiKeys, getStoredResults, showToast, escapeHtml, safeUrl, showSkeleton } from "./shared.js";
 
       initPage("news");
 
@@ -47,9 +47,13 @@
           return;
         }
 
+        const feedEl = document.getElementById("newsFeed");
+        feedEl.setAttribute("aria-busy", "true");
+        const cancelSkeleton = showSkeleton(feedEl, "card", 3);
+
         // Check sessionStorage cache
         const cached = sessionStorage.getItem("lexscope_news");
-        if (cached) { feed.innerHTML = cached; return; }
+        if (cached) { cancelSkeleton(); feed.innerHTML = cached; return; }
 
         const results = getStoredResults();
         const applicable = results ? results.filter(r => r.applicable).sort((a, b) => b.confidence - a.confidence).slice(0, 3) : [];
@@ -71,6 +75,7 @@
         const seen = new Set();
         articles = articles.filter(a => { if (seen.has(a.title)) return false; seen.add(a.title); return true; });
 
+        cancelSkeleton();
         if (!articles.length) {
           feed.innerHTML = `<p>No news articles found. Try running an evaluation first for relevant results.</p>`;
           return;
@@ -90,6 +95,7 @@
         }
         html += `</div>`;
         feed.innerHTML = html;
+        feed.removeAttribute("aria-busy");
         sessionStorage.setItem("lexscope_news", html);
       }
 

@@ -45,7 +45,7 @@
     </main>
 
     <script type="module">
-      import { initPage, getStoredResults, getStoredProfile, callAI, showToast, escapeHtml } from "./shared.js";
+      import { initPage, getStoredResults, getStoredProfile, callAI, showToast, escapeHtml, setBtnLoading, showSkeleton } from "./shared.js";
 
       initPage("checklist");
 
@@ -135,9 +135,8 @@
         if (!r) return;
 
         const btn = document.getElementById("generateBtn");
-        btn.classList.add("loading");
-        btn.textContent = "Generating...";
-        document.getElementById("checklistOutput").innerHTML = `<div class="checklist-empty">Generating checklist...</div>`;
+        const stopLoading = setBtnLoading(btn, "Generating…");
+        const cancelSkeleton = showSkeleton("checklistOutput", "row", 6);
 
         const profileCtx = profile ? `Company profile: jurisdiction=${profile.jurisdiction}, industry=${profile.industry}, size=${profile.company_size}, product=${profile.product_type}` : "";
         const prompt = `You are a regulatory compliance expert. Generate a practical compliance checklist of 8-12 action items for the following regulation.
@@ -163,8 +162,8 @@ Return ONLY a numbered list (1. 2. 3. etc.) of specific, actionable compliance t
             document.getElementById("checklistOutput").innerHTML = `<div class="checklist-empty" style="color:var(--no-accent)">Error: ${escapeHtml(err.message)}</div>`;
           }
         } finally {
-          btn.classList.remove("loading");
-          btn.textContent = "Generate Checklist";
+          cancelSkeleton();
+          stopLoading();
         }
       });
     </script>

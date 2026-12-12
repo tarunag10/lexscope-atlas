@@ -46,7 +46,8 @@
         OPTIONS, chooseVersion, evaluateOne, evaluateBranchRules
       } from "./engine.js";
       import {
-        initPage, loadCatalog, getStoredProfile, showToast, TODAY, escapeHtml
+        initPage, loadCatalog, getStoredProfile, showToast, TODAY, escapeHtml,
+        setBtnLoading, showSkeleton
       } from "./shared.js";
 
       initPage("compare");
@@ -107,8 +108,9 @@
         }
 
         const btn = document.getElementById("compareBtn");
-        btn.classList.add("loading");
-        btn.textContent = "Comparing...";
+        const output = document.getElementById("compareOutput");
+        const stopLoading = setBtnLoading(btn, "Comparing…");
+        const cancelSkeleton = showSkeleton(output, "row", 6);
 
         try {
           const catalog = await loadCatalog();
@@ -176,8 +178,8 @@
         } catch (err) {
           document.getElementById("compareOutput").innerHTML = `<div class="checklist-empty" style="color:var(--no-accent)">Error: ${escapeHtml(err.message)}</div>`;
         } finally {
-          btn.classList.remove("loading");
-          btn.textContent = "Compare";
+          cancelSkeleton();
+          stopLoading();
         }
       });
     </script>

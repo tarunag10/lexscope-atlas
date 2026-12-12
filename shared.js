@@ -5,6 +5,13 @@ export const STORAGE_KEY = "lexscope_atlas_imports_v1";
 export const PROFILES_KEY = "lexscope_profiles_v1";
 export const THEME_KEY = "lexscope_theme";
 export const API_KEYS_KEY = "lexscope_api_keys_v1";
+export const CATALOG_CACHE_KEY = "lexscope_catalog_cache_v1";
+
+// Time to wait before showing a skeleton, so fast loads do not flash it.
+export const SKELETON_DELAY_MS = 200;
+
+// Catalog stays in the browser for a day. After that it is refreshed.
+const CATALOG_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 export const RESULTS_KEY = "lexscope_last_results";
 export const PROFILE_KEY = "lexscope_last_profile";
 export const TODAY = new Date().toISOString().slice(0, 10);
@@ -31,6 +38,50 @@ export function safeUrl(value) {
   } catch {
     return "";
   }
+}
+
+// ── Loading States ──
+export function skeletonHtml(kind = "card", count = 3) {
+  const item = kind === "row" ? `<div class="sk sk-row"></div>` : `<div class="sk sk-card"></div>`;
+  return `<div class="sk-wrap" role="status" aria-live="polite" aria-busy="true"><span class="sr-only">Loading…</span>${item.repeat(count)}</div>`;
+}
+
+// Show a skeleton only after a short delay. Fast loads never see it.
+// Returns a cancel function to call when the real content is ready.
+export function showSkeleton(target, kind = "card", count = 3, delayMs = SKELETON_DELAY_MS) {
+  const el = typeof target === "string" ? document.getElementById(target) : target;
+  if (!el) return () => {};
+  if (!delayMs) {
+    el.innerHTML = skeletonHtml(kind, count);
+    return () => {};
+  }
+  const timer = setTimeout(() => {
+    el.innerHTML = skeletonHtml(kind, count);
+  }, delayMs);
+  return function cancelSkeleton() {
+    clearTimeout(timer);
+  };
+}
+
+// Disable a button while an async task runs. Returns a function that restores it.
+export function setBtnLoading(btn, label) {
+  if (!btn) return () => {};
+  const prevHtml = btn.innerHTML;
+  const prevDisabled = btn.disabled;
+  btn.classList.add("loading");
+  btn.setAttribute("aria-busy", "true");
+  btn.disabled = true;
+  const hasIcon = !!btn.querySelector(".btn-icon");
+  if (label || hasIcon) {
+    const text = escapeHtml(label || "Working…");
+    btn.innerHTML = hasIcon ? `<span class="btn-icon">\u27F3</span> ${text}` : text;
+  }
+  return function stopBtnLoading() {
+    btn.classList.remove("loading");
+    btn.removeAttribute("aria-busy");
+    btn.disabled = prevDisabled;
+    btn.innerHTML = prevHtml;
+  };
 }
 
 // ── API Keys ──
@@ -183,8 +234,38 @@ export function initPage(activePage) {
   }
 }
 
-// ── Load Catalog (shared across pages) ──
-export async function loadCatalog() {
+// ── Load Catalog (shared across pages, cached in the browser) ──
+let catalogMemo = null;
+
+function readCatalogCache() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(CATALOG_CACHE_KEY) || "null");
+    if (!raw || !Array.isArray(raw.regulations) || !raw.regulations.length) return null;
+    return raw;
+  } catch (_err) {
+    return null;
+  }
+}
+
+function writeCatalogCache(regulations) {
+  try {
+    localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify({ saved_at: Date.now(), regulations }));
+  } catch (_err) {
+    // Storage full or blocked: the app still works without the cache.
+  }
+}
+
+// Drop the cached catalog, for example after the regulation pack changes.
+export function clearCatalogCache() {
+  catalogMemo = null;
+  try {
+    localStorage.removeItem(CATALOG_CACHE_KEY);
+  } catch (_err) {
+    // Nothing to clear.
+  }
+}
+
+async function fetchRemoteCatalog() {
   const response = await fetch("./data/regulations.seed.json");
   if (!response.ok) throw new Error("Unable to load seed data");
   const seed = await response.json();
@@ -198,13 +279,47 @@ export async function loadCatalog() {
   } catch (_err) {
     auto = [];
   }
+  return canonicalize([...seed, ...auto]);
+}
+
+function mergeLocalImports(remote) {
   const local = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-  const merged = canonicalize([...seed, ...auto, ...local]);
+  const merged = canonicalize([...remote, ...local]);
   const dedup = new Map();
   for (const item of merged) {
     dedup.set(item.code, item);
   }
   return Array.from(dedup.values());
+}
+
+export async function loadCatalog() {
+  if (catalogMemo) return mergeLocalImports(catalogMemo);
+
+  const cache = readCatalogCache();
+  if (cache) {
+    catalogMemo = cache.regulations;
+    const age = Date.now() - Number(cache.saved_at || 0);
+    if (age > CATALOG_CACHE_TTL_MS) {
+      // Old cache: try a fresh copy now, keep the old one if the network fails.
+      try {
+        catalogMemo = await fetchRemoteCatalog();
+        writeCatalogCache(catalogMemo);
+      } catch (_err) {
+        // Offline or blocked: stale data is better than no data.
+      }
+    } else {
+      // Fresh cache: refresh quietly for the next page load.
+      fetchRemoteCatalog()
+        .then((remote) => writeCatalogCache(remote))
+        .catch(() => {});
+    }
+    return mergeLocalImports(catalogMemo);
+  }
+
+  const remote = await fetchRemoteCatalog();
+  writeCatalogCache(remote);
+  catalogMemo = remote;
+  return mergeLocalImports(remote);
 }
 
 // ── Multi-Provider AI ──

@@ -1,5 +1,36 @@
 # Changelog — LexScope Atlas
 
+## Unreleased — Loading and error states
+
+### Improvements
+- New shared loading helpers in `shared.js`: `skeletonHtml()`, `showSkeleton()` and `setBtnLoading()`
+- Every long action now shows a skeleton placeholder and a disabled, spinning button:
+  Evaluate (index), Compare, Generate Checklist (AI), Regulatory News (index tab and news page)
+- Skeleton shimmer styles and animated chat typing dots added to `shared.css`, with a `prefers-reduced-motion` fallback
+- `aria-busy` and `role="status"` added, so screen readers hear the loading state
+
+### Bug Fixes
+- `evaluate()` had no error handling: a failed catalog fetch left the button stuck in the loading state forever. It now restores the button and shows a retry button
+- The Compare page had the same stuck-button problem; fixed with a `finally` block
+- Chat send button is disabled while a reply is pending, so a second message cannot double-send
+
+### Loading polish
+- Skeleton placeholders now wait 200 ms (`SKELETON_DELAY_MS`) before they appear, so a fast load shows nothing
+- `showSkeleton()` returns a cancel function; every caller cancels it in `finally`
+- The regulation catalog is cached in `localStorage` under `lexscope_catalog_cache_v1`, keyed with a timestamp
+  - A cache younger than 24 hours is served at once and refreshed in the background
+  - An older cache is refreshed first, and kept if the network fails
+  - Local imports are always merged on top of the cached data, so imports show up immediately
+  - `clearCatalogCache()` drops both the memory copy and the stored copy
+
+### Tests
+- New `tests/loading.test.js`: 20 tests for `skeletonHtml`, `showSkeleton`, `setBtnLoading` and catalog caching
+- Total suite: 110 tests across 5 files
+
+### Trade-offs
+- Loading states are visual only. Data and AI calls are unchanged.
+- A cached catalog can be up to one page load behind a new regulation pack. The background refresh fixes it on the next load.
+
 ## v3.0.0 — 2026-03-20
 
 ### New Features
