@@ -3,7 +3,8 @@ import {
   OPTIONS, BRANCH_RULES, parseDate, normalizeArray, normalizeConditions,
   normalizeThresholds, normalizeExemptions, canonicalize, chooseVersion,
   match, toNumberOrNull, evaluateBranchRules, evaluateOne, parseCsv,
-  profileToParams, paramsToProfile, buildTimeline, buildDependencyGraph
+  profileToParams, paramsToProfile, buildTimeline, buildDependencyGraph,
+  normalizeTextArray, normalizeVerificationLevel, verificationLabel, VERIFICATION_LEVELS
 } from "../engine.js";
 import {
   DEFAULT_PROFILE, SIMPLE_REG, MULTI_VERSION_REG, THRESHOLD_REG, CSV_SAMPLE
@@ -76,6 +77,39 @@ describe("normalizeExemptions", () => {
   });
 });
 
+// ── normalizeTextArray ──
+describe("normalizeTextArray", () => {
+  it("returns empty array for nullish values", () => {
+    expect(normalizeTextArray(null)).toEqual([]);
+    expect(normalizeTextArray(undefined)).toEqual([]);
+  });
+  it("trims strings and keeps case", () => {
+    expect(normalizeTextArray(["  small business ", "", "Micro"])).toEqual(["small business", "Micro"]);
+  });
+  it("wraps a single string", () => {
+    expect(normalizeTextArray(" carve-out ")).toEqual(["carve-out"]);
+  });
+});
+
+// ── verification levels ──
+describe("verification levels", () => {
+  it("accepts the three allowed levels", () => {
+    expect(VERIFICATION_LEVELS).toEqual(["deterministic", "threshold", "human_judgment"]);
+    expect(normalizeVerificationLevel("threshold")).toBe("threshold");
+    expect(normalizeVerificationLevel("Human Judgment")).toBe("human_judgment");
+  });
+  it("defaults unknown or missing values to deterministic", () => {
+    expect(normalizeVerificationLevel("")).toBe("deterministic");
+    expect(normalizeVerificationLevel("made-up")).toBe("deterministic");
+    expect(normalizeVerificationLevel(undefined)).toBe("deterministic");
+  });
+  it("maps levels to display labels", () => {
+    expect(verificationLabel("deterministic")).toBe("Machine-checkable match");
+    expect(verificationLabel("threshold")).toBe("Machine-checkable match");
+    expect(verificationLabel("human_judgment")).toBe("Needs human review");
+  });
+});
+
 // ── canonicalize ──
 describe("canonicalize", () => {
   it("normalizes a raw regulation object", () => {
@@ -105,6 +139,59 @@ describe("canonicalize", () => {
     }]);
     expect(result[0].versions).toHaveLength(1);
     expect(result[0].versions[0].effective_from).toBe("2022-03-01");
+  });
+
+  it("normalizes provenance fields on rule versions", () => {
+    const result = canonicalize([{
+      code: "PROV", name: "Provenance Reg",
+      versions: [{
+        version: 1, effective_from: "2020-01-01", conditions: {},
+        source_citation: " Article 6(1) ",
+        source_excerpt: "  Controllers shall keep records.  ",
+        retrieved_at: " 2026-12-15 ",
+        catalog_version: " 2026-12 ",
+        verification_level: "Human-Judgment",
+        open_text_notes: " Reasonable effort is undefined. ",
+        defeats: ["other_rule"],
+        exceptions: [" small business ", ""],
+      }]
+    }]);
+    const v = result[0].versions[0];
+    expect(v.source_citation).toBe("Article 6(1)");
+    expect(v.source_excerpt).toBe("Controllers shall keep records.");
+    expect(v.retrieved_at).toBe("2026-12-15");
+    expect(v.catalog_version).toBe("2026-12");
+    expect(v.verification_level).toBe("human_judgment");
+    expect(v.open_text_notes).toBe("Reasonable effort is undefined.");
+    expect(v.defeats).toEqual(["OTHER_RULE"]);
+    expect(v.exceptions).toEqual(["small business"]);
+  });
+
+  it("defaults provenance fields when missing", () => {
+    const result = canonicalize([{
+      code: "NO_PROV", name: "No Provenance",
+      versions: [{ version: 1, effective_from: "2020-01-01", conditions: {} }]
+    }]);
+    const v = result[0].versions[0];
+    expect(v.source_citation).toBe("");
+    expect(v.source_excerpt).toBe("");
+    expect(v.retrieved_at).toBeNull();
+    expect(v.catalog_version).toBe("");
+    expect(v.verification_level).toBe("deterministic");
+    expect(v.open_text_notes).toBe("");
+    expect(v.defeats).toEqual([]);
+    expect(v.exceptions).toEqual([]);
+  });
+
+  it("falls back to item-level provenance for flat records", () => {
+    const result = canonicalize([{
+      code: "FLAT_PROV", name: "Flat Provenance", effective_from: "2022-03-01", conditions: {},
+      source_citation: "Section 4", source_excerpt: "Flat excerpt.", verification_level: "threshold"
+    }]);
+    const v = result[0].versions[0];
+    expect(v.source_citation).toBe("Section 4");
+    expect(v.source_excerpt).toBe("Flat excerpt.");
+    expect(v.verification_level).toBe("threshold");
   });
 });
 
@@ -254,6 +341,42 @@ describe("evaluateOne", () => {
     expect(mauCheck.status).toBe("neutral");
     expect(mauCheck.detail).toContain("not provided");
   });
+
+  it("returns provenance fields and labels on results and checks", () => {
+    const [reg] = canonicalize([{
+      code: "PROV_EVAL", name: "Provenance Eval", authority: "Test", summary: "Summary text.",
+      versions: [{
+        version: 1, effective_from: "2020-01-01", conditions: { jurisdictions_any: ["EU"] },
+        source_citation: "Article 6(1)", source_excerpt: "Excerpt text.", retrieved_at: "2026-12-15",
+        catalog_version: "2026-12", verification_level: "human_judgment",
+        open_text_notes: "Vague term.", defeats: ["OTHER"], exceptions: ["Carve-out"]
+      }]
+    }]);
+    const v = chooseVersion(reg, "2025-01-01");
+    const result = evaluateOne(DEFAULT_PROFILE, reg, v, noForce);
+    expect(result.source_citation).toBe("Article 6(1)");
+    expect(result.source_excerpt).toBe("Excerpt text.");
+    expect(result.retrieved_at).toBe("2026-12-15");
+    expect(result.catalog_version).toBe("2026-12");
+    expect(result.verification_level).toBe("human_judgment");
+    expect(result.verification_label).toBe("Needs human review");
+    expect(result.open_text_notes).toBe("Vague term.");
+    expect(result.defeats).toEqual(["OTHER"]);
+    expect(result.exceptions).toEqual(["Carve-out"]);
+    expect(result.dimension_explainability.length).toBeGreaterThan(0);
+    for (const check of result.dimension_explainability) {
+      expect(check.verification_level).toBe("human_judgment");
+      expect(check.verification_label).toBe("Needs human review");
+      expect(check.source_citation).toBe("Article 6(1)");
+    }
+  });
+
+  it("labels deterministic rules as machine-checkable", () => {
+    const v = chooseVersion(SIMPLE_REG, "2025-01-01");
+    const result = evaluateOne(DEFAULT_PROFILE, SIMPLE_REG, v, noForce);
+    expect(result.verification_level).toBe("deterministic");
+    expect(result.verification_label).toBe("Machine-checkable match");
+  });
 });
 
 // ── parseCsv ──
@@ -281,6 +404,23 @@ describe("parseCsv", () => {
     expect(result[0].name).toBe("Quoted, Regulation");
     expect(result[0].summary).toBe("Summary, with comma");
     expect(result[0].versions[0].conditions.product_types_any).toEqual(["AI_SAAS"]);
+  });
+  it("parses optional provenance columns", () => {
+    const csv = [
+      "code,name,authority,summary,source_url,version,effective_from,status,source_citation,source_excerpt,retrieved_at,catalog_version,verification_level,open_text_notes,defeats,exceptions",
+      'CSV_PROV,Prov Reg,Test,Summary text,https://example.com,1,2021-01-01,ACTIVE,Article 6,"Quote, with comma",2026-12-15,2026-12,human_judgment,Vague term,OTHER|THIRD,Small business'
+    ].join("\n");
+    const result = parseCsv(csv);
+    expect(result[0].versions[0].source_citation).toBe("Article 6");
+    expect(result[0].versions[0].source_excerpt).toBe("Quote, with comma");
+    expect(result[0].versions[0].retrieved_at).toBe("2026-12-15");
+    expect(result[0].versions[0].catalog_version).toBe("2026-12");
+    expect(result[0].versions[0].verification_level).toBe("human_judgment");
+    expect(result[0].versions[0].open_text_notes).toBe("Vague term");
+    expect(result[0].versions[0].defeats).toEqual(["OTHER", "THIRD"]);
+    expect(result[0].versions[0].exceptions).toEqual(["Small business"]);
+    const [canon] = canonicalize(result);
+    expect(canon.versions[0].verification_level).toBe("human_judgment");
   });
 });
 

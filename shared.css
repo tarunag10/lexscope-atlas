@@ -540,6 +540,7 @@
       .confidence-fill.green { background: var(--ok-accent); }
       .confidence-fill.red { background: var(--no-accent); }
 
+      .citation-unverified .citation-flag { white-space:nowrap; }
       .dim-checks { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
       .dim-pill {
         display: inline-block;
@@ -1000,6 +1001,25 @@
         font-size:0.72rem; text-transform:uppercase; letter-spacing:0.05em;
         font-weight:700; color:var(--brand); margin-bottom:4px;
       }
+      .citation-unverified {
+        border-bottom:1px dashed var(--no-accent, #c0392b);
+        background:rgba(192,57,43,0.08);
+        border-radius:3px; padding:0 2px;
+      }
+      .citation-flag {
+        font-size:0.65rem; font-weight:700; text-transform:uppercase; letter-spacing:0.04em;
+        color:var(--no-accent, #c0392b); margin-left:4px;
+      }
+      .citation-status { margin-top:8px; font-size:0.76rem; color:var(--muted); }
+      .citation-status.has-unverified { color:var(--no-accent, #c0392b); font-weight:600; }
+      .verification-badge {
+        display:inline-block; font-size:0.68rem; font-weight:700; text-transform:uppercase;
+        letter-spacing:0.04em; padding:2px 7px; border-radius:999px; margin-right:6px;
+      }
+      .verification-badge.ok { background:var(--dim-pass-bg); color:var(--dim-pass-color); }
+      .verification-badge.review { background:var(--dim-fail-bg); color:var(--dim-fail-color); }
+      .provenance-row { margin-top:6px; display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
+      .provenance-row .citation-text { font-size:0.76rem; color:var(--muted); }
 
       /* ── Compliance Checklist ── */
       .checklist-select-row { display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap; margin-bottom:16px; }

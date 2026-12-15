@@ -33,6 +33,80 @@ export function safeUrl(value) {
   }
 }
 
+// ── Citation Checks (local exact / normalized match) ──
+export function normalizeCitationText(value) {
+  return String(value ?? "")
+    .replace(/[\u2018\u2019\u201A\u201B]/g, "'")
+    .replace(/[\u201C\u201D\u201E\u201F]/g, '"')
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function verifyCitation(quote, sourceText) {
+  const rawQuote = String(quote ?? "").trim();
+  const rawSource = String(sourceText ?? "");
+  if (!rawQuote || !rawSource.trim()) return { status: "unverified", method: null };
+  if (rawSource.includes(rawQuote)) return { status: "verified", method: "exact" };
+  const normalizedQuote = normalizeCitationText(rawQuote).toLowerCase();
+  const normalizedSource = normalizeCitationText(rawSource).toLowerCase();
+  if (normalizedQuote && normalizedSource.includes(normalizedQuote)) {
+    return { status: "verified", method: "normalized" };
+  }
+  return { status: "unverified", method: null };
+}
+
+export function extractQuotedClaims(text) {
+  const claims = [];
+  const re = /["\u201C]([^"\u201D]{8,})["\u201D]/g;
+  let match;
+  while ((match = re.exec(String(text ?? ""))) !== null) {
+    const quote = match[1].trim();
+    if (quote) claims.push(quote);
+  }
+  return claims;
+}
+
+export function checkCitations(text, sourceText) {
+  const claims = extractQuotedClaims(text).map((quote) => ({
+    quote,
+    ...verifyCitation(quote, sourceText),
+  }));
+  const verified = claims.filter((c) => c.status === "verified").length;
+  const unverified = claims.filter((c) => c.status === "unverified").length;
+  return { claims, total: claims.length, verified, unverified };
+}
+
+export function citationStatusText(check) {
+  if (!check || !check.total) return "No quoted source claims found. Review this output for accuracy.";
+  if (!check.unverified) return `${check.verified} of ${check.total} quoted claims matched the rule source.`;
+  return `${check.unverified} of ${check.total} quoted claims did not match the rule source \u2014 marked unverified.`;
+}
+
+export function markUnverifiedQuotes(text, sourceText) {
+  const source = String(text ?? "");
+  const re = /["\u201C]([^"\u201D]{8,})["\u201D]/g;
+  let html = "";
+  let lastIndex = 0;
+  let match;
+  while ((match = re.exec(source)) !== null) {
+    html += escapeHtml(source.slice(lastIndex, match.index));
+    const result = verifyCitation(match[1], sourceText);
+    if (result.status === "verified") {
+      html += escapeHtml(match[0]);
+    } else {
+      html += `<span class="citation-unverified" title="Quote not found in the rule source">${escapeHtml(match[0])}<span class="citation-flag">unverified</span></span>`;
+    }
+    lastIndex = match.index + match[0].length;
+  }
+  html += escapeHtml(source.slice(lastIndex));
+  return html;
+}
+
+export function ruleSourceText(reg) {
+  if (!reg) return "";
+  return [reg.source_excerpt, reg.summary].filter(Boolean).join(" ");
+}
+
 // ── API Keys ──
 export function getApiKeys() {
   return JSON.parse(localStorage.getItem(API_KEYS_KEY) || "{}");

@@ -193,7 +193,8 @@
       import {
         STORAGE_KEY, PROFILES_KEY, THEME_KEY, API_KEYS_KEY, TODAY,
         getApiKeys, initTheme, toggleTheme, updateThemeIcon, showToast,
-        storeResults, renderNav, initPage, loadCatalog, callAI, escapeHtml, safeUrl
+        storeResults, renderNav, initPage, loadCatalog, callAI, escapeHtml, safeUrl,
+        markUnverifiedQuotes, checkCitations, citationStatusText, ruleSourceText
       } from "./shared.js";
       let adminMode = false;
       let lastResults = null;
@@ -209,11 +210,19 @@
         const slot = document.getElementById(`summary_${code}`);
         if (!slot) return;
 
+        const r = lastResults?.find(x => x.code === code);
+        const sourceText = ruleSourceText(r);
+        const renderSummary = (raw) => {
+          const check = checkCitations(raw, sourceText);
+          const statusClass = check.unverified ? " has-unverified" : "";
+          return `<div class="summary-inline"><div class="summary-label">AI Summary</div>${markUnverifiedQuotes(raw, sourceText)}<div class="citation-status${statusClass}">${escapeHtml(citationStatusText(check))}</div></div>`;
+        };
+
         // Check cache first
         const cacheKey = `lexscope_summary_${code}`;
         const cached = sessionStorage.getItem(cacheKey);
         if (cached) {
-          slot.innerHTML = `<div class="summary-inline"><div class="summary-label">AI Summary</div>${escapeHtml(cached)}</div>`;
+          slot.innerHTML = renderSummary(cached);
           return;
         }
 
@@ -221,16 +230,16 @@
         btn.textContent = "Summarizing...";
 
         // Build context from results
-        const r = lastResults?.find(x => x.code === code);
         const profileCtx = lastProfile ? `Company: ${lastProfile.jurisdiction} ${lastProfile.industry} ${lastProfile.company_size}` : "";
         const regCtx = r ? `Regulation: ${r.name} (${r.code}), applicable: ${r.applicable}, confidence: ${Math.round(r.confidence * 100)}%, reason: ${r.reason}` : `Regulation: ${name} (${code})`;
+        const sourceCtx = `Rule summary: ${r?.summary || ""}\nSource excerpt: ${r?.source_excerpt || ""}\nSource citation: ${r?.source_citation || "not provided"}`;
 
-        const prompt = `You are a regulatory compliance expert. Provide a concise 3-4 sentence summary of what this regulation means for the company and key compliance actions needed.\n\n${profileCtx}\n${regCtx}\n\nKeep it practical, factual, and actionable. Do not use markdown formatting.`;
+        const prompt = `You are a regulatory compliance expert. Provide a concise 3-4 sentence summary of what this regulation means for the company and key compliance actions needed. Support each key point with a short verbatim quotation in double quotes taken from the rule summary or source excerpt below. Use only the provided source text for quotations.\n\n${profileCtx}\n${regCtx}\n${sourceCtx}\n\nKeep it practical, factual, and actionable. Do not use markdown formatting.`;
 
         try {
           const text = await callAI(prompt);
           sessionStorage.setItem(cacheKey, text);
-          slot.innerHTML = `<div class="summary-inline"><div class="summary-label">AI Summary</div>${escapeHtml(text)}</div>`;
+          slot.innerHTML = renderSummary(text);
         } catch (err) {
           if (err.message === "NO_KEY") {
             slot.innerHTML = `<div class="summary-inline" style="color:var(--muted)">Add an AI key in <a href="settings.html">Settings</a> to use AI Summarize.</div>`;
@@ -435,16 +444,27 @@
         return html;
       }
 
+      function verificationBadge(level, label) {
+        const review = level === "human_judgment";
+        const text = label || (review ? "Needs human review" : "Machine-checkable match");
+        return `<span class="verification-badge ${review ? "review" : "ok"}">${escapeHtml(text)}</span>`;
+      }
+
       function renderRegCard(r, type, regObj) {
         const cls = type === "ok" ? "ok" : "no";
         const confPct = (r.confidence * 100).toFixed(0);
         const confColor = type === "ok" ? "green" : "red";
+        const verificationHtml = verificationBadge(r.verification_level, r.verification_label);
+        const citationHtml = r.source_citation ? `<span class="citation-text">Citation: ${escapeHtml(r.source_citation)}</span>` : "";
         const checksHtml = r.dimension_explainability.map((d) =>
           `<span class="dim-pill ${escapeHtml(d.status)}">${d.status === "pass" ? "\u2713" : (d.status === "fail" ? "\u2717" : "\u2022")} ${escapeHtml(d.label)}</span>`
         ).join("");
         const detailHtml = r.dimension_explainability.map((d) =>
-          `<div class="meta" style="margin-top:3px"><span class="dim-pill ${escapeHtml(d.status)}" style="margin-right:4px">${d.status === "pass" ? "\u2713" : (d.status === "fail" ? "\u2717" : "\u2022")} ${escapeHtml(d.label)}</span> ${escapeHtml(d.detail)}</div>`
+          `<div class="meta" style="margin-top:3px"><span class="dim-pill ${escapeHtml(d.status)}" style="margin-right:4px">${d.status === "pass" ? "\u2713" : (d.status === "fail" ? "\u2717" : "\u2022")} ${escapeHtml(d.label)}</span> ${escapeHtml(d.detail)}${verificationBadge(d.verification_level, d.verification_label)}${d.source_citation ? `<span class="citation-text">Citation: ${escapeHtml(d.source_citation)}</span>` : ""}</div>`
         ).join("");
+        const openTextHtml = r.open_text_notes ? `<div class="meta" style="margin-top:4px"><strong>Open text note:</strong> ${escapeHtml(r.open_text_notes)}</div>` : "";
+        const defeatsHtml = (r.defeats || []).length ? `<div class="meta" style="margin-top:4px"><strong>Defeated by:</strong> ${escapeHtml(r.defeats.join(", "))}</div>` : "";
+        const exceptionsHtml = (r.exceptions || []).length ? `<div class="meta" style="margin-top:4px"><strong>Exceptions:</strong> ${escapeHtml(r.exceptions.join("; "))}</div>` : "";
         const uid = `reg_${r.code}_${type}`;
         const timelineHtml = regObj ? renderTimelineHtml(regObj, r.effective_from) : "";
         const relatedHtml = renderRelatedHtml(r.related_regulations);
@@ -455,6 +475,7 @@
               <span class="authority-badge">${escapeHtml(r.authority)}</span>
             </div>
             <div class="meta">v${escapeHtml(r.version)} \u00B7 Effective ${escapeHtml(r.effective_from)}${r.repealed_on ? ` \u00B7 Repealed ${escapeHtml(r.repealed_on)}` : ""}${r.notes ? ` \u00B7 ${escapeHtml(r.notes)}` : ""}</div>
+            <div class="provenance-row">${verificationHtml}${citationHtml}</div>
             <div class="reason">${escapeHtml(r.reason)}</div>
             <div class="confidence-row">
               Confidence
@@ -463,7 +484,7 @@
             </div>
             <div class="dim-checks">${checksHtml}</div>
             <button class="reg-toggle" data-toggle-target="${escapeHtml(uid)}" data-open-label="Hide details \u25B4" data-closed-label="Show details \u25BE" type="button">Show details \u25BE</button>
-            <div class="reg-details" id="${escapeHtml(uid)}">${detailHtml}</div>
+            <div class="reg-details" id="${escapeHtml(uid)}">${detailHtml}${openTextHtml}${defeatsHtml}${exceptionsHtml}</div>
             ${timelineHtml}
             ${relatedHtml}
             ${safeUrl(r.source_url) ? `<a class="source-link" href="${escapeHtml(safeUrl(r.source_url))}" target="_blank" rel="noreferrer">\u2197 Source</a>` : ""}

@@ -21,4 +21,17 @@ describe("page regression checks", () => {
     expect(index).not.toContain("onclick=");
     expect(index).toContain("bindResultCardActions");
   });
+
+  it("AI summary, checklist, and chat pages use the local citation checker", () => {
+    expect(read("./index.html")).toContain("markUnverifiedQuotes");
+    expect(read("./checklist.html")).toContain("markUnverifiedQuotes");
+    expect(read("./chat.html")).toContain("markUnverifiedQuotes");
+  });
+
+  it("rule generation prompt requires provenance fields", () => {
+    const prompt = read("./prompts/regulation_generation_prompt.md");
+    for (const field of ["source_citation", "source_excerpt", "retrieved_at", "catalog_version", "verification_level", "open_text_notes", "defeats", "exceptions"]) {
+      expect(prompt).toContain(field);
+    }
+  });
 });

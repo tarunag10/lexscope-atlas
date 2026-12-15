@@ -39,7 +39,10 @@
     </main>
 
     <script type="module">
-      import { initPage, getStoredResults, getStoredProfile, showToast, callAIChat } from "./shared.js";
+      import {
+        initPage, getStoredResults, getStoredProfile, showToast, callAIChat,
+        markUnverifiedQuotes, checkCitations, citationStatusText
+      } from "./shared.js";
 
       initPage("chat");
 
@@ -99,8 +102,20 @@
         return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
       }
 
+      function storedSourceText() {
+        const results = getStoredResults() || [];
+        return results.map(r => [r.source_excerpt, r.summary].filter(Boolean).join(" ")).filter(Boolean).join(" ");
+      }
+
       function formatReply(text) {
-        return escapeHtml(text).replace(/\n/g, "<br>");
+        const sourceText = storedSourceText();
+        const check = checkCitations(text, sourceText);
+        const statusClass = check.unverified ? " has-unverified" : "";
+        let html = markUnverifiedQuotes(text, sourceText).replace(/\n/g, "<br>");
+        if (check.total > 0) {
+          html += `<div class="citation-status${statusClass}">${escapeHtml(citationStatusText(check))}</div>`;
+        }
+        return html;
       }
 
       document.getElementById("chatSendBtn").addEventListener("click", sendMessage);

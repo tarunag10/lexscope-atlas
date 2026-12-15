@@ -86,6 +86,23 @@ export function normalizeArray(value) {
   return [String(value).trim().toUpperCase()].filter(Boolean);
 }
 
+export function normalizeTextArray(value) {
+  if (!value) return [];
+  const list = Array.isArray(value) ? value : [value];
+  return list.map(v => String(v).trim()).filter(Boolean);
+}
+
+export const VERIFICATION_LEVELS = ["deterministic", "threshold", "human_judgment"];
+
+export function normalizeVerificationLevel(value) {
+  const normalized = String(value ?? "").trim().toLowerCase().replace(/[\s-]+/g, "_");
+  return VERIFICATION_LEVELS.includes(normalized) ? normalized : "deterministic";
+}
+
+export function verificationLabel(level) {
+  return normalizeVerificationLevel(level) === "human_judgment" ? "Needs human review" : "Machine-checkable match";
+}
+
 export function normalizeConditions(raw) {
   const c = raw || {};
   return {
@@ -143,17 +160,28 @@ export function canonicalize(items) {
       summary: String(item.summary || "").trim(),
       source_url: String(item.source_url || "").trim(),
       related_regulations: Array.isArray(item.related_regulations) ? item.related_regulations : [],
-      versions: versions.map(v => ({
-        version: Number(v.version || 1),
-        effective_from: String(v.effective_from || "2020-01-01"),
-        repealed_on: v.repealed_on ? String(v.repealed_on) : null,
-        status: String(v.status || "ACTIVE").toUpperCase(),
-        notes: String(v.notes || ""),
-        conditions: normalizeConditions(v.conditions),
-        entity_types_any: normalizeArray(v.entity_types_any || (v.conditions ? v.conditions.entity_types_any : [])),
-        thresholds: normalizeThresholds(v.thresholds),
-        exemptions: normalizeExemptions(v.exemptions),
-      }))
+      versions: versions.map(v => {
+        const field = (key) => (v[key] !== undefined && v[key] !== null && v[key] !== "" ? v[key] : item[key]);
+        return {
+          version: Number(v.version || 1),
+          effective_from: String(v.effective_from || "2020-01-01"),
+          repealed_on: v.repealed_on ? String(v.repealed_on) : null,
+          status: String(v.status || "ACTIVE").toUpperCase(),
+          notes: String(v.notes || ""),
+          conditions: normalizeConditions(v.conditions),
+          entity_types_any: normalizeArray(v.entity_types_any || (v.conditions ? v.conditions.entity_types_any : [])),
+          thresholds: normalizeThresholds(v.thresholds),
+          exemptions: normalizeExemptions(v.exemptions),
+          source_citation: String(field("source_citation") || "").trim(),
+          source_excerpt: String(field("source_excerpt") || "").trim(),
+          retrieved_at: field("retrieved_at") ? String(field("retrieved_at")).trim() : null,
+          catalog_version: String(field("catalog_version") || "").trim(),
+          verification_level: normalizeVerificationLevel(field("verification_level")),
+          open_text_notes: String(field("open_text_notes") || "").trim(),
+          defeats: normalizeArray(field("defeats")),
+          exceptions: normalizeTextArray(field("exceptions")),
+        };
+      })
     };
   }).filter(x => x.code && x.name);
 }
@@ -197,7 +225,15 @@ export function evaluateOne(profile, reg, version, branchContext) {
   const t = version.thresholds || {};
   const ex = version.exemptions || {};
   const checks = [];
-  const addCheck = (id, label, status, detail) => checks.push({ id, label, status, detail });
+  const verificationLevel = normalizeVerificationLevel(version.verification_level);
+  const verificationText = verificationLabel(verificationLevel);
+  const sourceCitation = version.source_citation || "";
+  const addCheck = (id, label, status, detail) => checks.push({
+    id, label, status, detail,
+    verification_level: verificationLevel,
+    verification_label: verificationText,
+    source_citation: sourceCitation,
+  });
   const passFail = (condition, passDetail, failDetail) => condition ? ["pass", passDetail] : ["fail", failDetail];
 
   let status;
@@ -347,6 +383,15 @@ export function evaluateOne(profile, reg, version, branchContext) {
     effective_from: version.effective_from,
     repealed_on: version.repealed_on,
     notes: version.notes,
+    source_citation: sourceCitation,
+    source_excerpt: version.source_excerpt || "",
+    retrieved_at: version.retrieved_at || null,
+    catalog_version: version.catalog_version || "",
+    verification_level: verificationLevel,
+    verification_label: verificationText,
+    open_text_notes: version.open_text_notes || "",
+    defeats: version.defeats || [],
+    exceptions: version.exceptions || [],
     applicable,
     confidence,
     reason,
@@ -409,6 +454,14 @@ export function parseCsv(text) {
       repealed_on: row.repealed_on || null,
       status: (row.status || "ACTIVE").toUpperCase(),
       notes: row.notes || "",
+      source_citation: (row.source_citation || "").trim(),
+      source_excerpt: (row.source_excerpt || "").trim(),
+      retrieved_at: (row.retrieved_at || "").trim() || null,
+      catalog_version: (row.catalog_version || "").trim(),
+      verification_level: (row.verification_level || "").trim(),
+      open_text_notes: (row.open_text_notes || "").trim(),
+      defeats: split(row.defeats),
+      exceptions: String(row.exceptions || "").split(/[|,]/).map(s => s.trim()).filter(Boolean),
       entity_types_any: split(row.entity_types_any),
       thresholds: {
         min_annual_revenue_usd: toNumberOrNull(row.min_annual_revenue_usd),
