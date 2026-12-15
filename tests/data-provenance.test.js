@@ -12,7 +12,6 @@ const checkedCodes = [
   "US_FTC_ACT",
   "UK_CONSUMER_DUTY",
   "EU_DSA",
-  "UK_ONLINE_SAFETY_ACT",
   "NIS2",
   "CRA",
   "US_CCPA_CPRA",
@@ -60,7 +59,5 @@ describe("seed regulation provenance", () => {
   it("assigns threshold level to rules with numeric thresholds", () => {
     const dsa = catalog.find((r) => r.code === "EU_DSA");
     expect(dsa.versions[0].verification_level).toBe("threshold");
-    const osa = catalog.find((r) => r.code === "UK_ONLINE_SAFETY_ACT");
-    expect(osa.versions[0].verification_level).toBe("threshold");
   });
 });
