@@ -94,9 +94,11 @@ export function normalizeTextArray(value) {
 
 export const VERIFICATION_LEVELS = ["deterministic", "threshold", "human_judgment"];
 
+export const DEFAULT_VERIFICATION_LEVEL = "human_judgment";
+
 export function normalizeVerificationLevel(value) {
   const normalized = String(value ?? "").trim().toLowerCase().replace(/[\s-]+/g, "_");
-  return VERIFICATION_LEVELS.includes(normalized) ? normalized : "deterministic";
+  return VERIFICATION_LEVELS.includes(normalized) ? normalized : DEFAULT_VERIFICATION_LEVEL;
 }
 
 export function verificationLabel(level) {

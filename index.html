@@ -445,7 +445,7 @@
       }
 
       function verificationBadge(level, label) {
-        const review = level === "human_judgment";
+        const review = level !== "deterministic" && level !== "threshold";
         const text = label || (review ? "Needs human review" : "Machine-checkable match");
         return `<span class="verification-badge ${review ? "review" : "ok"}">${escapeHtml(text)}</span>`;
       }

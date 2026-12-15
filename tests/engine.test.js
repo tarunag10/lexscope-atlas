@@ -98,10 +98,18 @@ describe("verification levels", () => {
     expect(normalizeVerificationLevel("threshold")).toBe("threshold");
     expect(normalizeVerificationLevel("Human Judgment")).toBe("human_judgment");
   });
-  it("defaults unknown or missing values to deterministic", () => {
-    expect(normalizeVerificationLevel("")).toBe("deterministic");
-    expect(normalizeVerificationLevel("made-up")).toBe("deterministic");
-    expect(normalizeVerificationLevel(undefined)).toBe("deterministic");
+  it("defaults unknown or missing values to human_judgment", () => {
+    expect(normalizeVerificationLevel("")).toBe("human_judgment");
+    expect(normalizeVerificationLevel("made-up")).toBe("human_judgment");
+    expect(normalizeVerificationLevel(undefined)).toBe("human_judgment");
+  });
+  it("defaults legacy rules with no provenance to needs human review", () => {
+    const [reg] = canonicalize([{
+      code: "LEGACY", name: "Legacy Rule",
+      versions: [{ version: 1, effective_from: "2020-01-01", conditions: {} }]
+    }]);
+    expect(reg.versions[0].verification_level).toBe("human_judgment");
+    expect(verificationLabel(reg.versions[0].verification_level)).toBe("Needs human review");
   });
   it("maps levels to display labels", () => {
     expect(verificationLabel("deterministic")).toBe("Machine-checkable match");
@@ -177,7 +185,7 @@ describe("canonicalize", () => {
     expect(v.source_excerpt).toBe("");
     expect(v.retrieved_at).toBeNull();
     expect(v.catalog_version).toBe("");
-    expect(v.verification_level).toBe("deterministic");
+    expect(v.verification_level).toBe("human_judgment");
     expect(v.open_text_notes).toBe("");
     expect(v.defeats).toEqual([]);
     expect(v.exceptions).toEqual([]);
@@ -371,9 +379,23 @@ describe("evaluateOne", () => {
     }
   });
 
-  it("labels deterministic rules as machine-checkable", () => {
+  it("labels rules with no verification level as needs human review", () => {
     const v = chooseVersion(SIMPLE_REG, "2025-01-01");
     const result = evaluateOne(DEFAULT_PROFILE, SIMPLE_REG, v, noForce);
+    expect(result.verification_level).toBe("human_judgment");
+    expect(result.verification_label).toBe("Needs human review");
+  });
+
+  it("labels deterministic rules as machine-checkable", () => {
+    const [reg] = canonicalize([{
+      code: "DET_RULE", name: "Deterministic Rule", authority: "Test", summary: "Summary text.",
+      versions: [{
+        version: 1, effective_from: "2020-01-01", conditions: { jurisdictions_any: ["EU"] },
+        verification_level: "deterministic"
+      }]
+    }]);
+    const v = chooseVersion(reg, "2025-01-01");
+    const result = evaluateOne(DEFAULT_PROFILE, reg, v, noForce);
     expect(result.verification_level).toBe("deterministic");
     expect(result.verification_label).toBe("Machine-checkable match");
   });

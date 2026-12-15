@@ -49,7 +49,7 @@ Each regulation object MUST follow this schema exactly:
 - `code` must be unique and uppercase snake case.
 - `source_url` should be authoritative government/regulator/legal source.
 - `source_citation` and `source_excerpt` are required for every version. Quote the official text exactly in `source_excerpt`.
-- `verification_level` must be one of `deterministic`, `threshold`, or `human_judgment`. Use `human_judgment` when the rule depends on vague or discretionary terms, and explain why in `open_text_notes`.
+- `verification_level` must be one of `deterministic`, `threshold`, or `human_judgment`. Use `human_judgment` when the rule depends on vague or discretionary terms, and explain why in `open_text_notes`. If `verification_level` is missing or unknown, the rule defaults to `human_judgment` and shows "Needs human review".
 - `retrieved_at` is the date the source was checked. `catalog_version` identifies the catalog snapshot or source version.
 - Use `defeats` for rule codes that override this rule, and `exceptions` for free-text carve-outs not covered by structured `exemptions`.
 - All condition values must be UPPERCASE enums compatible with LexScope.
