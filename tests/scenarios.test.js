@@ -348,3 +348,43 @@ describe("Scenario: Jurisdiction check detail messages", () => {
     expect(jurDetail(r).detail).toContain("outside");
   });
 });
+
+// ──────────────────────────────────────────────────────────────────────
+// Scenario 7: Incomplete profile facts
+// ──────────────────────────────────────────────────────────────────────
+describe("Scenario: Incomplete profile facts", () => {
+  const profile = {
+    ...INDIA_TECH_AI,
+    markets: [...INDIA_TECH_AI.markets, "IN"],
+    annual_revenue_usd: null,
+  };
+  const results = evalAll(profile);
+
+  it("asks for review instead of passing or failing a revenue threshold with no revenue", () => {
+    const r = find(results, "IN_DPDPA");
+    expect(r).toBeDefined();
+    expect(r.applicable).toBe(false);
+    expect(r.needs_review).toBe(true);
+    expect(r.reason).toMatch(/^Needs review:/);
+    expect(r.confidence).toBeLessThan(1);
+    expect(r.missing_facts).toContain("Annual revenue");
+    const revCheck = r.dimension_explainability.find(d => d.id === "annual_revenue_usd");
+    expect(revCheck.status).toBe("missing");
+  });
+
+  it("keeps a rule with no revenue condition applicable", () => {
+    const gdpr = find(results, "EU_GDPR");
+    expect(gdpr.applicable).toBe(true);
+    expect(gdpr.needs_review).toBe(false);
+  });
+
+  it("never marks a needs-review rule as applicable", () => {
+    const review = results.filter(r => r.needs_review);
+    expect(review.length).toBeGreaterThan(0);
+    for (const r of review) {
+      expect(r.applicable).toBe(false);
+      expect(r.missing_facts.length).toBeGreaterThan(0);
+      expect(r.reason).toMatch(/^Needs review:/);
+    }
+  });
+});

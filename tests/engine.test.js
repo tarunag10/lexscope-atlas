@@ -246,13 +246,114 @@ describe("evaluateOne", () => {
     expect(result.related_regulations).toEqual(["TEST_REG"]);
   });
 
-  it("handles missing threshold profile value as neutral", () => {
+  it("marks a missing threshold fact as missing and asks for review", () => {
     const profile = { ...DEFAULT_PROFILE, monthly_active_users: null };
     const v = chooseVersion(THRESHOLD_REG, "2025-01-01");
     const result = evaluateOne(profile, THRESHOLD_REG, v, noForce);
     const mauCheck = result.dimension_explainability.find(d => d.id === "monthly_active_users");
-    expect(mauCheck.status).toBe("neutral");
+    expect(mauCheck.status).toBe("missing");
     expect(mauCheck.detail).toContain("not provided");
+    expect(result.applicable).toBe(false);
+    expect(result.needs_review).toBe(true);
+    expect(result.missing_facts).toContain("Monthly active users");
+    expect(result.confidence).toBeLessThan(1);
+    expect(result.reason).toMatch(/^Needs review:/);
+    expect(result.reason).toContain("monthly active users");
+  });
+
+  it("returns needs review when revenue is missing for a revenue threshold", () => {
+    const profile = { ...DEFAULT_PROFILE, annual_revenue_usd: null };
+    const v = chooseVersion(THRESHOLD_REG, "2025-01-01");
+    const result = evaluateOne(profile, THRESHOLD_REG, v, noForce);
+    expect(result.applicable).toBe(false);
+    expect(result.needs_review).toBe(true);
+    expect(result.confidence).toBeLessThan(1);
+    expect(result.missing_facts).toEqual(["Annual revenue"]);
+    expect(result.reason).toMatch(/^Needs review:/);
+  });
+
+  it("does not ask for review when a scope check already failed", () => {
+    const profile = { ...DEFAULT_PROFILE, jurisdiction: "JP", markets: ["JP"], annual_revenue_usd: null, monthly_active_users: null };
+    const v = chooseVersion(THRESHOLD_REG, "2025-01-01");
+    const result = evaluateOne(profile, THRESHOLD_REG, v, noForce);
+    expect(result.applicable).toBe(false);
+    expect(result.needs_review).toBe(false);
+    expect(result.reason).toContain("does not apply");
+  });
+
+  it("asks for review when an exemption needs a missing value", () => {
+    const reg = canonicalize([{
+      code: "EXEMPT_REG", name: "Exemption Reg", authority: "Test", summary: "", source_url: "",
+      versions: [{
+        version: 1, effective_from: "2020-01-01", status: "ACTIVE",
+        conditions: { jurisdictions_any: ["EU"] },
+        exemptions: { max_annual_revenue_usd: 1000 },
+      }],
+    }])[0];
+    const profile = { ...DEFAULT_PROFILE, annual_revenue_usd: null };
+    const v = chooseVersion(reg, "2025-01-01");
+    const result = evaluateOne(profile, reg, v, noForce);
+    expect(result.applicable).toBe(false);
+    expect(result.needs_review).toBe(true);
+    expect(result.missing_facts).toContain("Exemptions");
+    expect(result.reason).toMatch(/^Needs review:/);
+  });
+
+  it("settles the exemption when another criterion is false", () => {
+    const reg = canonicalize([{
+      code: "EXEMPT_REG_2", name: "Exemption Reg 2", authority: "Test", summary: "", source_url: "",
+      versions: [{
+        version: 1, effective_from: "2020-01-01", status: "ACTIVE",
+        conditions: { jurisdictions_any: ["EU"] },
+        exemptions: { company_sizes_any: ["MICRO"], max_annual_revenue_usd: 1000 },
+      }],
+    }])[0];
+    const profile = { ...DEFAULT_PROFILE, company_size: "SME", annual_revenue_usd: null };
+    const v = chooseVersion(reg, "2025-01-01");
+    const result = evaluateOne(profile, reg, v, noForce);
+    expect(result.applicable).toBe(true);
+    expect(result.needs_review).toBe(false);
+    const exCheck = result.dimension_explainability.find(d => d.id === "exemptions");
+    expect(exCheck.status).toBe("pass");
+  });
+
+  it("keeps a branch-forced rule applicable but lowers confidence when a fact is missing", () => {
+    const profile = { ...DEFAULT_PROFILE, annual_revenue_usd: null };
+    const forceCtx = { forcedCodes: new Set(["THRESH_REG"]), explanations: ["Forced for test."] };
+    const v = chooseVersion(THRESHOLD_REG, "2025-01-01");
+    const result = evaluateOne(profile, THRESHOLD_REG, v, forceCtx);
+    expect(result.applicable).toBe(true);
+    expect(result.needs_review).toBe(false);
+    expect(result.confidence).toBeLessThan(1);
+  });
+
+  it("marks scope checks with no condition as neutral, not pass", () => {
+    const v = chooseVersion(THRESHOLD_REG, "2025-01-01");
+    const result = evaluateOne(DEFAULT_PROFILE, THRESHOLD_REG, v, noForce);
+    const marketCheck = result.dimension_explainability.find(d => d.id === "market");
+    const industryCheck = result.dimension_explainability.find(d => d.id === "industry");
+    expect(marketCheck.status).toBe("neutral");
+    expect(marketCheck.detail).toContain("No market condition");
+    expect(industryCheck.status).toBe("neutral");
+  });
+
+  it("does not list unchecked scope fields in the applies reason", () => {
+    const v = chooseVersion(THRESHOLD_REG, "2025-01-01");
+    const result = evaluateOne(DEFAULT_PROFILE, THRESHOLD_REG, v, noForce);
+    expect(result.applicable).toBe(true);
+    expect(result.reason).toContain("home jurisdiction");
+    expect(result.reason).not.toContain("served markets");
+    expect(result.reason).not.toContain("industry");
+    expect(result.reason).not.toContain("company size");
+  });
+
+  it("reports confidence 1 only when every decisive check passed", () => {
+    const v = chooseVersion(THRESHOLD_REG, "2025-01-01");
+    const result = evaluateOne(DEFAULT_PROFILE, THRESHOLD_REG, v, noForce);
+    expect(result.applicable).toBe(true);
+    expect(result.needs_review).toBe(false);
+    expect(result.missing_facts).toEqual([]);
+    expect(result.confidence).toBe(1);
   });
 });
 

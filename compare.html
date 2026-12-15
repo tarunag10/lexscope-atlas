@@ -129,6 +129,7 @@
           let diffCount = 0;
           let bothApplicable = 0;
           let neitherApplicable = 0;
+          let reviewCount = 0;
 
           let rows = "";
           for (const code of allCodes) {
@@ -136,20 +137,27 @@
             const b = mapB.get(code);
             const appA = a?.applicable ?? false;
             const appB = b?.applicable ?? false;
+            const reviewA = !appA && Boolean(a?.needs_review);
+            const reviewB = !appB && Boolean(b?.needs_review);
+            const stateA = appA ? "Applicable" : (reviewA ? "Needs review" : "Not applicable");
+            const stateB = appB ? "Applicable" : (reviewB ? "Needs review" : "Not applicable");
+            const classA = appA ? "cell-yes" : (reviewA ? "cell-review" : "cell-no");
+            const classB = appB ? "cell-yes" : (reviewB ? "cell-review" : "cell-no");
             const confA = a ? Math.round(a.confidence * 100) : 0;
             const confB = b ? Math.round(b.confidence * 100) : 0;
             const confDiff = Math.abs(confA - confB);
-            const isDiff = appA !== appB;
+            const isDiff = stateA !== stateB;
             if (isDiff) diffCount++;
-            else if (appA) bothApplicable++;
-            else neitherApplicable++;
+            else if (appA && appB) bothApplicable++;
+            else if (stateA === "Not applicable" && stateB === "Not applicable") neitherApplicable++;
+            if (reviewA || reviewB) reviewCount++;
 
             const name = a?.name || b?.name || code;
             rows += `
               <tr class="${isDiff ? "diff" : ""}">
                 <td><strong>${escapeHtml(code)}</strong><br><span style="font-size:0.78rem;color:var(--muted)">${escapeHtml(name)}</span></td>
-                <td class="${appA ? "cell-yes" : "cell-no"}">${appA ? "Applicable" : "Not applicable"}<br><span class="cell-conf">${confA}%</span></td>
-                <td class="${appB ? "cell-yes" : "cell-no"}">${appB ? "Applicable" : "Not applicable"}<br><span class="cell-conf">${confB}%</span></td>
+                <td class="${classA}">${stateA}<br><span class="cell-conf">${confA}%</span></td>
+                <td class="${classB}">${stateB}<br><span class="cell-conf">${confB}%</span></td>
                 <td style="text-align:center">${isDiff ? `<span style="color:var(--no-accent);font-weight:700">${confDiff}%</span>` : `<span style="color:var(--muted)">${confDiff}%</span>`}</td>
               </tr>`;
           }
@@ -159,6 +167,7 @@
               <span class="stat-pill">${allCodes.length} regulations</span>
               <span class="stat-pill" style="color:var(--no-accent)">${diffCount} differences</span>
               <span class="stat-pill" style="color:var(--ok-accent)">${bothApplicable} both applicable</span>
+              <span class="stat-pill" style="color:var(--review-accent)">${reviewCount} need review</span>
               <span class="stat-pill">${neitherApplicable} neither</span>
             </div>
             <div class="compare-table-wrap" style="margin-top:14px">

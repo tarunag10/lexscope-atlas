@@ -21,4 +21,18 @@ describe("page regression checks", () => {
     expect(index).not.toContain("onclick=");
     expect(index).toContain("bindResultCardActions");
   });
+
+  it("compare view shows the Needs review state", () => {
+    const compare = read("./compare.html");
+    expect(compare).toContain("Needs review");
+    expect(compare).toContain("cell-review");
+    expect(compare).toContain("needs_review");
+  });
+
+  it("main evaluator shows a Needs Review bucket", () => {
+    const index = read("./index.html");
+    expect(index).toContain("r.needs_review");
+    expect(index).toContain("Needs Review");
+    expect(index).toContain('data-panel="review"');
+  });
 });

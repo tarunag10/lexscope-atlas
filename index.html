@@ -443,14 +443,14 @@
       }
 
       function renderRegCard(r, type, regObj) {
-        const cls = type === "ok" ? "ok" : "no";
+        const cls = type === "ok" ? "ok" : (type === "review" ? "review" : "no");
         const confPct = (r.confidence * 100).toFixed(0);
-        const confColor = type === "ok" ? "green" : "red";
+        const confColor = type === "ok" ? "green" : (type === "review" ? "amber" : "red");
         const checksHtml = r.dimension_explainability.map((d) =>
-          `<span class="dim-pill ${escapeHtml(d.status)}">${d.status === "pass" ? "\u2713" : (d.status === "fail" ? "\u2717" : "\u2022")} ${escapeHtml(d.label)}</span>`
+          `<span class="dim-pill ${escapeHtml(d.status)}">${d.status === "pass" ? "\u2713" : (d.status === "fail" ? "\u2717" : (d.status === "missing" ? "?" : "\u2022"))} ${escapeHtml(d.label)}</span>`
         ).join("");
         const detailHtml = r.dimension_explainability.map((d) =>
-          `<div class="meta" style="margin-top:3px"><span class="dim-pill ${escapeHtml(d.status)}" style="margin-right:4px">${d.status === "pass" ? "\u2713" : (d.status === "fail" ? "\u2717" : "\u2022")} ${escapeHtml(d.label)}</span> ${escapeHtml(d.detail)}</div>`
+          `<div class="meta" style="margin-top:3px"><span class="dim-pill ${escapeHtml(d.status)}" style="margin-right:4px">${d.status === "pass" ? "\u2713" : (d.status === "fail" ? "\u2717" : (d.status === "missing" ? "?" : "\u2022"))} ${escapeHtml(d.label)}</span> ${escapeHtml(d.detail)}</div>`
         ).join("");
         const uid = `reg_${r.code}_${type}`;
         const timelineHtml = regObj ? renderTimelineHtml(regObj, r.effective_from) : "";
@@ -496,7 +496,8 @@
 
       function renderResults(profile, results, catalogMap) {
         const applicable = results.filter(r => r.applicable).sort((a, b) => b.confidence - a.confidence);
-        const notApplicable = results.filter(r => !r.applicable).sort((a, b) => b.confidence - a.confidence);
+        const needsReview = results.filter(r => !r.applicable && r.needs_review).sort((a, b) => b.confidence - a.confidence);
+        const notApplicable = results.filter(r => !r.applicable && !r.needs_review).sort((a, b) => b.confidence - a.confidence);
 
         const graph = buildDependencyGraph(results);
         const hasRelated = graph.edges.length > 0;
@@ -520,7 +521,7 @@
             for (const e of edges) {
               const targetNode = graph.nodes.find(n => n.code === e.to);
               const targetName = targetNode ? targetNode.name : e.to;
-              const inResults = e.exists ? (targetNode && targetNode.applicable ? `<span class="dim-pill pass">\u2713 Applicable</span>` : `<span class="dim-pill fail">\u2717 Not applicable</span>`) : `<span class="dim-pill neutral">\u2022 Not in catalog</span>`;
+              const inResults = e.exists ? (targetNode && targetNode.applicable ? `<span class="dim-pill pass">\u2713 Applicable</span>` : (targetNode && targetNode.needs_review ? `<span class="dim-pill missing">\u2022 Needs review</span>` : `<span class="dim-pill fail">\u2717 Not applicable</span>`)) : `<span class="dim-pill neutral">\u2022 Not in catalog</span>`;
               relHtml += `<div class="related-item"><span class="related-code">${escapeHtml(e.to)}</span> ${targetName !== e.to ? escapeHtml(targetName) : ""} ${inResults}</div>`;
             }
             relHtml += `</div></div>`;
@@ -544,6 +545,11 @@
                 <div class="metric-label">Applicable</div>
               </div>
               <div class="metric-card">
+                <div class="metric-icon">🔎</div>
+                <div class="metric-number amber">${needsReview.length}</div>
+                <div class="metric-label">Needs Review</div>
+              </div>
+              <div class="metric-card">
                 <div class="metric-icon">⛔</div>
                 <div class="metric-number red">${notApplicable.length}</div>
                 <div class="metric-label">Not Applicable</div>
@@ -558,12 +564,16 @@
           <section class="card">
             <div class="tabs">
               <button class="tab-btn active" data-tab="relevant" type="button">Relevant Regulations (${applicable.length})</button>
+              <button class="tab-btn" data-tab="review" type="button">Needs Review (${needsReview.length})</button>
               <button class="tab-btn" data-tab="not_applicable" type="button">Not Applicable (${notApplicable.length})</button>
               ${relatedTabBtn}
               <button class="tab-btn" data-tab="news" type="button">Regulatory News</button>
             </div>
             <div class="tab-panel" data-panel="relevant">
               <div class="reg-list">${applicable.length ? applicable.map((r) => renderRegCard(r, "ok", catalogMap.get(r.code))).join("") : `<div class="hint">No relevant regulations for this profile.</div>`}</div>
+            </div>
+            <div class="tab-panel hidden" data-panel="review">
+              <div class="reg-list">${needsReview.length ? needsReview.map((r) => renderRegCard(r, "review", catalogMap.get(r.code))).join("") : `<div class="hint">No regulations need review.</div>`}</div>
             </div>
             <div class="tab-panel hidden" data-panel="not_applicable">
               <div class="reg-list">${notApplicable.length ? notApplicable.map((r) => renderRegCard(r, "no", catalogMap.get(r.code))).join("") : `<div class="hint">No non-applicable regulations.</div>`}</div>
@@ -698,10 +708,10 @@
 
       function exportCSV() {
         if (!lastResults || !lastProfile) return;
-        const headers = ["code","name","applicable","confidence","reason","failed_checks"];
+        const headers = ["code","name","applicable","needs_review","confidence","reason","failed_checks"];
         const rows = lastResults.map(r => {
           const failed = r.dimension_explainability.filter(d => d.status === "fail").map(d => d.label).join("; ");
-          return [r.code, `"${r.name}"`, r.applicable, r.confidence, `"${r.reason.replace(/"/g, '""')}"`, `"${failed}"`].join(",");
+          return [r.code, `"${r.name}"`, r.applicable, r.needs_review ? "yes" : "no", r.confidence, `"${r.reason.replace(/"/g, '""')}"`, `"${failed}"`].join(",");
         });
         downloadBlob(new Blob([headers.join(",") + "\n" + rows.join("\n")], { type: "text/csv" }), "lexscope_results.csv");
       }
@@ -709,7 +719,8 @@
       function exportPDF() {
         if (!lastResults || !lastProfile) return;
         const applicable = lastResults.filter(r => r.applicable).sort((a, b) => b.confidence - a.confidence);
-        const notApplicable = lastResults.filter(r => !r.applicable).sort((a, b) => b.confidence - a.confidence);
+        const needsReview = lastResults.filter(r => !r.applicable && r.needs_review).sort((a, b) => b.confidence - a.confidence);
+        const notApplicable = lastResults.filter(r => !r.applicable && !r.needs_review).sort((a, b) => b.confidence - a.confidence);
 
         const profileRows = [
           ["Jurisdiction", lastProfile.jurisdiction],
@@ -735,6 +746,8 @@
           <table>${profileRows.map(([k, v]) => `<tr><th>${escapeHtml(k)}</th><td>${escapeHtml(v)}</td></tr>`).join("")}</table>
           <h2>Applicable Regulations (${applicable.length})</h2>
           <table><tr><th>Code</th><th>Name</th><th>Confidence</th><th>Reason</th></tr>${regRows(applicable)}</table>
+          <h2>Needs Review (${needsReview.length})</h2>
+          <table><tr><th>Code</th><th>Name</th><th>Confidence</th><th>Reason</th></tr>${regRows(needsReview)}</table>
           <h2>Not Applicable (${notApplicable.length})</h2>
           <table><tr><th>Code</th><th>Name</th><th>Confidence</th><th>Reason</th></tr>${regRows(notApplicable)}</table>
         `;

@@ -203,55 +203,79 @@ export function evaluateOne(profile, reg, version, branchContext) {
   let status;
   let detail;
 
-  // Jurisdiction + market: market-based regulations (those with markets_any populated)
-  // apply when the company serves those markets, regardless of home jurisdiction.
-  const homeJurMatch = match(profile.jurisdiction, c.jurisdictions_any);
+  // Check types: pass, fail, missing (rule needs a fact the profile does not give),
+  // neutral (the rule has no condition on this field). Only pass/fail/missing count
+  // in the confidence score.
   const marketsOverlap = c.markets_any.length > 0 && profile.markets.some((m) => c.markets_any.includes(m));
 
-  if (c.markets_any.length > 0) {
-    // Market-based regulation: pass jurisdiction if home matches OR markets overlap
-    [status, detail] = passFail(
-      homeJurMatch || marketsOverlap,
-      homeJurMatch ? "Matches jurisdiction scope." : "Applies via served markets (extraterritorial reach).",
-      "Jurisdiction is outside this rule scope."
-    );
+  // Jurisdiction + market: market-based regulations (those with markets_any populated)
+  // apply when the company serves those markets, regardless of home jurisdiction.
+  // A scope check with no condition in the rule is neutral, not a passed check.
+  if (!c.jurisdictions_any.length) {
+    addCheck("jurisdiction", "Home jurisdiction", "neutral", "No home-jurisdiction condition in this rule.");
   } else {
-    // Jurisdiction-only regulation: standard check
-    [status, detail] = passFail(
-      homeJurMatch,
-      "Matches jurisdiction scope.",
-      "Jurisdiction is outside this rule scope."
-    );
+    const homeJurMatch = c.jurisdictions_any.includes(profile.jurisdiction);
+    if (c.markets_any.length > 0) {
+      // Market-based regulation: pass jurisdiction if home matches OR markets overlap
+      [status, detail] = passFail(
+        homeJurMatch || marketsOverlap,
+        homeJurMatch ? "Matches jurisdiction scope." : "Applies via served markets (extraterritorial reach).",
+        "Jurisdiction is outside this rule scope."
+      );
+    } else {
+      // Jurisdiction-only regulation: standard check
+      [status, detail] = passFail(
+        homeJurMatch,
+        "Matches jurisdiction scope.",
+        "Jurisdiction is outside this rule scope."
+      );
+    }
+    addCheck("jurisdiction", "Home jurisdiction", status, detail);
   }
-  addCheck("jurisdiction", "Home jurisdiction", status, detail);
 
-  [status, detail] = passFail(
-    !c.markets_any.length || marketsOverlap,
-    "Served markets overlap with scope.",
-    "No served market overlap with scope."
-  );
-  addCheck("market", "Served markets", status, detail);
+  if (!c.markets_any.length) {
+    addCheck("market", "Served markets", "neutral", "No market condition in this rule.");
+  } else {
+    [status, detail] = passFail(
+      marketsOverlap,
+      "Served markets overlap with scope.",
+      "No served market overlap with scope."
+    );
+    addCheck("market", "Served markets", status, detail);
+  }
 
-  [status, detail] = passFail(
-    match(profile.industry, c.industries_any),
-    "Industry is in scope.",
-    "Industry is outside this rule scope."
-  );
-  addCheck("industry", "Industry", status, detail);
+  if (!c.industries_any.length) {
+    addCheck("industry", "Industry", "neutral", "No industry condition in this rule.");
+  } else {
+    [status, detail] = passFail(
+      c.industries_any.includes(profile.industry),
+      "Industry is in scope.",
+      "Industry is outside this rule scope."
+    );
+    addCheck("industry", "Industry", status, detail);
+  }
 
-  [status, detail] = passFail(
-    match(profile.product_type, c.product_types_any),
-    "Product type is in scope.",
-    "Product type is outside this rule scope."
-  );
-  addCheck("product_type", "Product type", status, detail);
+  if (!c.product_types_any.length) {
+    addCheck("product_type", "Product type", "neutral", "No product-type condition in this rule.");
+  } else {
+    [status, detail] = passFail(
+      c.product_types_any.includes(profile.product_type),
+      "Product type is in scope.",
+      "Product type is outside this rule scope."
+    );
+    addCheck("product_type", "Product type", status, detail);
+  }
 
-  [status, detail] = passFail(
-    match(profile.company_size, c.company_sizes_any),
-    "Company size is in scope.",
-    "Company size is outside this rule scope."
-  );
-  addCheck("company_size", "Company size", status, detail);
+  if (!c.company_sizes_any.length) {
+    addCheck("company_size", "Company size", "neutral", "No company-size condition in this rule.");
+  } else {
+    [status, detail] = passFail(
+      c.company_sizes_any.includes(profile.company_size),
+      "Company size is in scope.",
+      "Company size is outside this rule scope."
+    );
+    addCheck("company_size", "Company size", status, detail);
+  }
 
   if ((version.entity_types_any || []).length) {
     [status, detail] = passFail(
@@ -273,7 +297,7 @@ export function evaluateOne(profile, reg, version, branchContext) {
       return;
     }
     if (value === null) {
-      addCheck(field, labelText, "neutral", "Threshold exists but profile value not provided — skipped.");
+      addCheck(field, labelText, "missing", "Threshold exists but the profile value is not provided.");
       return;
     }
     if (minValue !== null && value < minValue) {
@@ -291,37 +315,60 @@ export function evaluateOne(profile, reg, version, branchContext) {
   thresholdCheck("annual_turnover_usd", "Annual turnover", "min_annual_turnover_usd", "max_annual_turnover_usd");
   thresholdCheck("monthly_active_users", "Monthly active users", "min_monthly_active_users", "max_monthly_active_users");
 
+  // Exemption criteria are a conjunction. Each criterion is true, false, or null
+  // when the profile does not provide the value it needs.
   const exemptionChecks = [];
   if (ex.company_sizes_any.length) exemptionChecks.push(ex.company_sizes_any.includes(profile.company_size));
   if (ex.entity_types_any.length) exemptionChecks.push(ex.entity_types_any.includes(profile.entity_type));
-  if (ex.max_annual_revenue_usd !== null) exemptionChecks.push(profile.annual_revenue_usd !== null && profile.annual_revenue_usd <= ex.max_annual_revenue_usd);
-  if (ex.max_annual_turnover_usd !== null) exemptionChecks.push(profile.annual_turnover_usd !== null && profile.annual_turnover_usd <= ex.max_annual_turnover_usd);
-  if (ex.max_monthly_active_users !== null) exemptionChecks.push(profile.monthly_active_users !== null && profile.monthly_active_users <= ex.max_monthly_active_users);
-  const exemptionTriggered = exemptionChecks.length > 0 && exemptionChecks.every(Boolean);
+  if (ex.max_annual_revenue_usd !== null) exemptionChecks.push(profile.annual_revenue_usd === null ? null : profile.annual_revenue_usd <= ex.max_annual_revenue_usd);
+  if (ex.max_annual_turnover_usd !== null) exemptionChecks.push(profile.annual_turnover_usd === null ? null : profile.annual_turnover_usd <= ex.max_annual_turnover_usd);
+  if (ex.max_monthly_active_users !== null) exemptionChecks.push(profile.monthly_active_users === null ? null : profile.monthly_active_users <= ex.max_monthly_active_users);
+  const exemptionKnownFalse = exemptionChecks.some((r) => r === false);
+  const exemptionUnknown = exemptionChecks.some((r) => r === null);
+  const exemptionTriggered = exemptionChecks.length > 0 && !exemptionKnownFalse && !exemptionUnknown;
 
-  addCheck(
-    "exemptions",
-    "Exemptions",
-    exemptionChecks.length ? (exemptionTriggered ? "fail" : "pass") : "neutral",
-    exemptionChecks.length
-      ? (exemptionTriggered ? "Exemption criteria triggered (rule carved out)." : "No exemption criteria triggered.")
-      : "No exemption criteria configured."
-  );
+  let exemptionStatus = "neutral";
+  let exemptionDetail = "No exemption criteria configured.";
+  if (exemptionChecks.length) {
+    if (exemptionTriggered) {
+      exemptionStatus = "fail";
+      exemptionDetail = "Exemption criteria triggered (rule carved out).";
+    } else if (exemptionKnownFalse) {
+      exemptionStatus = "pass";
+      exemptionDetail = "No exemption criteria triggered.";
+    } else {
+      exemptionStatus = "missing";
+      exemptionDetail = "Exemption criteria need a profile value that is not provided.";
+    }
+  }
+  addCheck("exemptions", "Exemptions", exemptionStatus, exemptionDetail);
 
   const hardFailures = checks.filter((k) => k.status === "fail" && k.id !== "exemptions");
-  let applicable = hardFailures.length === 0 && !exemptionTriggered;
+  const missingChecks = checks.filter((k) => k.status === "missing");
+  let needsReview = false;
+  let applicable = false;
+  if (exemptionTriggered || hardFailures.length) {
+    // A failed scope check or a triggered exemption settles the answer.
+    applicable = false;
+  } else if (missingChecks.length) {
+    needsReview = true;
+  } else {
+    applicable = true;
+  }
   let branchApplied = false;
   if (!applicable && branchContext.forcedCodes.has(reg.code)) {
     applicable = true;
     branchApplied = true;
+    needsReview = false;
     addCheck("branching", "Conditional branching", "pass", branchContext.explanations.join(" "));
   } else if (branchContext.explanations.length) {
     addCheck("branching", "Conditional branching", "neutral", "Branch rule exists but does not target this regulation.");
   }
 
-  const relevantChecks = checks.filter((k) => k.status !== "neutral");
-  const passCount = relevantChecks.filter((k) => k.status === "pass").length;
-  const confidence = relevantChecks.length ? Number((passCount / relevantChecks.length).toFixed(2)) : 0.5;
+  // Missing facts count against confidence: pass / (pass + fail + missing).
+  const decisiveChecks = checks.filter((k) => k.status !== "neutral");
+  const passCount = decisiveChecks.filter((k) => k.status === "pass").length;
+  const confidence = decisiveChecks.length ? Number((passCount / decisiveChecks.length).toFixed(2)) : 0.5;
 
   const failedLabels = checks.filter((k) => k.status === "fail").map((k) => k.label.toLowerCase());
   const passedLabels = checks.filter((k) => k.status === "pass").map((k) => k.label.toLowerCase());
@@ -330,6 +377,9 @@ export function evaluateOne(profile, reg, version, branchContext) {
     reason = `This is included via conditional branch logic: ${branchContext.explanations.join(" ")}`;
   } else if (exemptionTriggered) {
     reason = "This likely does not apply because an exemption carve-out was triggered for this profile.";
+  } else if (needsReview) {
+    const missingLabels = missingChecks.map((k) => k.label.toLowerCase()).join(", ");
+    reason = `Needs review: the profile does not include enough facts to check ${missingLabels}. Add the missing facts to get a decision.`;
   } else if (applicable) {
     reason = `This likely applies because the profile passed scoped checks (${passedLabels.join(", ")}).`;
   } else {
@@ -348,6 +398,8 @@ export function evaluateOne(profile, reg, version, branchContext) {
     repealed_on: version.repealed_on,
     notes: version.notes,
     applicable,
+    needs_review: needsReview,
+    missing_facts: missingChecks.map((k) => k.label),
     confidence,
     reason,
     dimension_explainability: checks
@@ -503,6 +555,7 @@ export function buildDependencyGraph(results) {
     code: r.code,
     name: r.name,
     applicable: r.applicable,
+    needs_review: Boolean(r.needs_review),
   }));
   const edges = [];
   for (const r of results) {

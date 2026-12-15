@@ -1,5 +1,20 @@
 # Changelog — LexScope Atlas
 
+## Unreleased — Missing facts ask for review
+
+### Changed
+- `engine.js`: a rule that needs a profile value that is missing now gives `applicable: false`, `needs_review: true` and a `missing_facts` list, instead of "applies" with confidence 1. The reason starts with "Needs review: ..."
+- `engine.js`: missing facts count against confidence: `pass / (pass + fail + missing)`
+- `engine.js`: exemption criteria that need a missing value also ask for review; a failed criterion still settles the exemption
+- `engine.js`: scope checks with no condition in the rule (for example no market condition) are `neutral`, not `pass`. The reason text no longer names checks the rule does not have
+- `index.html`, `dashboard.html`, `compare.html`, `shared.css`: pages show a Needs review count, tab, card style and cell style; CSV and PDF exports include the review state
+
+### Tests
+- `tests/engine.test.js`: new tests for missing facts, exemptions, branch rules, neutral scope checks and the reason text (the old "missing is neutral" test now expects review)
+- `tests/scenarios.test.js`: 3 new tests with an incomplete real-catalog profile
+- `tests/page-regressions.test.js`: checks the Needs Review state on the index and compare pages
+- Total suite: 166 tests across 7 files
+
 ## Unreleased — API keys move behind a server proxy
 
 ### New

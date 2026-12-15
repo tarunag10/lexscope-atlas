@@ -52,7 +52,8 @@
         destroyRiskCharts();
 
         const applicable = results.filter(r => r.applicable);
-        const notApplicable = results.filter(r => !r.applicable);
+        const needsReview = results.filter(r => !r.applicable && r.needs_review);
+        const notApplicable = results.filter(r => !r.applicable && !r.needs_review);
         const dark = isDarkMode();
         const textColor = dark ? "#e6edf3" : "#13223a";
         const gridColor = dark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)";
@@ -74,6 +75,11 @@
                 <div class="metric-label">Applicable</div>
               </div>
               <div class="metric-card">
+                <div class="metric-icon">🔎</div>
+                <div class="metric-number amber">${needsReview.length}</div>
+                <div class="metric-label">Needs Review</div>
+              </div>
+              <div class="metric-card">
                 <div class="metric-icon">⛔</div>
                 <div class="metric-number red">${notApplicable.length}</div>
                 <div class="metric-label">Not Applicable</div>
@@ -93,7 +99,7 @@
         // Donut
         riskCharts.push(new Chart(document.getElementById("chartDonut"), {
           type: "doughnut",
-          data: { labels: ["Applicable", "Not Applicable"], datasets: [{ data: [applicable.length, notApplicable.length], backgroundColor: ["#22a855", "#e05538"], borderWidth: 0 }] },
+          data: { labels: ["Applicable", "Needs Review", "Not Applicable"], datasets: [{ data: [applicable.length, needsReview.length, notApplicable.length], backgroundColor: ["#22a855", "#d99a1e", "#e05538"], borderWidth: 0 }] },
           options: { responsive: true, plugins: { legend: { labels: { color: textColor } } } }
         }));
 
