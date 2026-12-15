@@ -575,6 +575,25 @@
         animation: fadeIn 0.2s ease-out;
       }
       .reg-details.open { display: block; }
+      .trace-block {
+        margin-top: 12px;
+        padding: 10px 12px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--subtle-bg);
+      }
+      .trace-title {
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--muted);
+        margin-bottom: 6px;
+      }
+      .trace-row { display: flex; gap: 10px; font-size: 0.82rem; margin-top: 4px; }
+      .trace-label { flex: 0 0 110px; color: var(--muted); font-weight: 600; }
+      .trace-value { flex: 1; min-width: 0; color: var(--ink); }
+      .trace-value.trace-quote { font-style: italic; }
       .reg-toggle {
         font-size: 0.78rem;
         color: var(--brand);

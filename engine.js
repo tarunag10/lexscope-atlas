@@ -125,6 +125,18 @@ export function normalizeExemptions(raw) {
   };
 }
 
+// Traceability for each rule version: where the rule comes from and who checked it.
+export function normalizeTraceability(raw) {
+  const t = raw || {};
+  const text = (value) => (value === null || value === undefined ? "" : String(value).trim());
+  return {
+    source_clause: text(t.source_clause),
+    source_quote: text(t.source_quote),
+    last_verified: text(t.last_verified),
+    reviewer: text(t.reviewer),
+  };
+}
+
 export function canonicalize(items) {
   return items.map((item) => {
     const versions = item.versions && Array.isArray(item.versions) ? item.versions : [{
@@ -133,7 +145,8 @@ export function canonicalize(items) {
       repealed_on: item.repealed_on || null,
       status: (item.status || "ACTIVE").toUpperCase(),
       notes: item.notes || "",
-      conditions: item.conditions || {}
+      conditions: item.conditions || {},
+      ...normalizeTraceability(item)
     }];
 
     return {
@@ -153,6 +166,7 @@ export function canonicalize(items) {
         entity_types_any: normalizeArray(v.entity_types_any || (v.conditions ? v.conditions.entity_types_any : [])),
         thresholds: normalizeThresholds(v.thresholds),
         exemptions: normalizeExemptions(v.exemptions),
+        ...normalizeTraceability(v),
       }))
     };
   }).filter(x => x.code && x.name);
@@ -397,6 +411,10 @@ export function evaluateOne(profile, reg, version, branchContext) {
     effective_from: version.effective_from,
     repealed_on: version.repealed_on,
     notes: version.notes,
+    source_clause: version.source_clause || "",
+    source_quote: version.source_quote || "",
+    last_verified: version.last_verified || "",
+    reviewer: version.reviewer || "",
     applicable,
     needs_review: needsReview,
     missing_facts: missingChecks.map((k) => k.label),

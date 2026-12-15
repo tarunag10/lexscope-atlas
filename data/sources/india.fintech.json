@@ -12,12 +12,25 @@
         "status": "ACTIVE",
         "notes": "Sample extension pack rule.",
         "conditions": {
-          "jurisdictions_any": ["IN"],
-          "markets_any": ["IN"],
-          "industries_any": ["FINANCIAL_SERVICES"],
-          "product_types_any": ["PAYMENTS", "FINANCIAL_SERVICE"],
+          "jurisdictions_any": [
+            "IN"
+          ],
+          "markets_any": [
+            "IN"
+          ],
+          "industries_any": [
+            "FINANCIAL_SERVICES"
+          ],
+          "product_types_any": [
+            "PAYMENTS",
+            "FINANCIAL_SERVICE"
+          ],
           "company_sizes_any": []
-        }
+        },
+        "source_clause": "NPCI UPI Consolidated Circular v1.0 (18 Sep 2026), Part I, cl.1.3",
+        "source_quote": "This Consolidated Circular shall be applicable to all Members, UPI Application Providers and other system participants of UPI, based on the nature of their participation in UPI.",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ]
   }

@@ -29,6 +29,20 @@ describe("page regression checks", () => {
     expect(compare).toContain("needs_review");
   });
 
+  it("result details show the source and review trail", () => {
+    const index = read("./index.html");
+    expect(index).toContain("Source and review trail");
+    expect(index).toContain("Source clause");
+    expect(index).toContain("Source quote");
+    expect(index).toContain("Last verified");
+    expect(index).toContain("Reviewer");
+    expect(index).toContain("r.source_clause");
+    expect(index).toContain("r.source_quote");
+    expect(index).toContain("r.last_verified");
+    expect(index).toContain("r.reviewer");
+    expect(index).toContain("Not recorded");
+  });
+
   it("main evaluator shows a Needs Review bucket", () => {
     const index = read("./index.html");
     expect(index).toContain("r.needs_review");

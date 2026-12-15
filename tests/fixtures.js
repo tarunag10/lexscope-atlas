@@ -25,6 +25,10 @@ export const SIMPLE_REG = {
       repealed_on: null,
       status: "ACTIVE",
       notes: "",
+      source_clause: "s.1(1)",
+      source_quote: "Test regulation quote.",
+      last_verified: "2026-01-02",
+      reviewer: "Test reviewer",
       conditions: {
         jurisdictions_any: ["EU"],
         markets_any: ["EU"],
@@ -67,6 +71,10 @@ export const MULTI_VERSION_REG = {
       repealed_on: "2023-06-01",
       status: "REPEALED",
       notes: "Original version",
+      source_clause: "s.1 (v1)",
+      source_quote: "Version 1 quote.",
+      last_verified: "2026-01-02",
+      reviewer: "Test reviewer",
       conditions: {
         jurisdictions_any: ["EU"],
         markets_any: [],
@@ -98,6 +106,10 @@ export const MULTI_VERSION_REG = {
       repealed_on: null,
       status: "ACTIVE",
       notes: "Updated version",
+      source_clause: "s.2 (v2)",
+      source_quote: "Version 2 quote.",
+      last_verified: "2026-01-03",
+      reviewer: "Second reviewer",
       conditions: {
         jurisdictions_any: ["EU"],
         markets_any: [],

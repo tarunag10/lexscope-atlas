@@ -442,6 +442,19 @@
         return html;
       }
 
+      function renderTraceabilityHtml(r) {
+        const rows = [
+          ["Source clause", r.source_clause, ""],
+          ["Source quote", r.source_quote, " trace-quote"],
+          ["Last verified", r.last_verified, ""],
+          ["Reviewer", r.reviewer, ""],
+        ];
+        return `<div class="trace-block">
+          <div class="trace-title">Source and review trail</div>
+          ${rows.map(([label, value, extra]) => `<div class="trace-row"><span class="trace-label">${escapeHtml(label)}</span><span class="trace-value trace-${escapeHtml(label.toLowerCase().replace(/\s+/g, "-"))}${extra}">${escapeHtml(value || "Not recorded")}</span></div>`).join("")}
+        </div>`;
+      }
+
       function renderRegCard(r, type, regObj) {
         const cls = type === "ok" ? "ok" : (type === "review" ? "review" : "no");
         const confPct = (r.confidence * 100).toFixed(0);
@@ -451,7 +464,7 @@
         ).join("");
         const detailHtml = r.dimension_explainability.map((d) =>
           `<div class="meta" style="margin-top:3px"><span class="dim-pill ${escapeHtml(d.status)}" style="margin-right:4px">${d.status === "pass" ? "\u2713" : (d.status === "fail" ? "\u2717" : (d.status === "missing" ? "?" : "\u2022"))} ${escapeHtml(d.label)}</span> ${escapeHtml(d.detail)}</div>`
-        ).join("");
+        ).join("") + renderTraceabilityHtml(r);
         const uid = `reg_${r.code}_${type}`;
         const timelineHtml = regObj ? renderTimelineHtml(regObj, r.effective_from) : "";
         const relatedHtml = renderRelatedHtml(r.related_regulations);

@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-03-11T17:59:57Z",
-  "source_registry": "data/regulation_sources.json",
+  "generated_at": "2026-12-15T19:39:56Z",
+  "source_registry": "/workspace/chats/b2a3d7dec1eae255a71daac5/data/regulation_sources.json",
   "source_count": 1,
   "regulations": [
     {
@@ -31,7 +31,11 @@
               "FINANCIAL_SERVICE"
             ],
             "company_sizes_any": []
-          }
+          },
+          "source_clause": "NPCI UPI Consolidated Circular v1.0 (18 Sep 2026), Part I, cl.1.3",
+          "source_quote": "This Consolidated Circular shall be applicable to all Members, UPI Application Providers and other system participants of UPI, based on the nature of their participation in UPI.",
+          "last_verified": "2026-12-15",
+          "reviewer": "AI-assisted draft; legal review pending"
         }
       ]
     }

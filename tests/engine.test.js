@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   OPTIONS, BRANCH_RULES, parseDate, normalizeArray, normalizeConditions,
-  normalizeThresholds, normalizeExemptions, canonicalize, chooseVersion,
+  normalizeThresholds, normalizeExemptions, normalizeTraceability, canonicalize, chooseVersion,
   match, toNumberOrNull, evaluateBranchRules, evaluateOne, parseCsv,
   profileToParams, paramsToProfile, buildTimeline, buildDependencyGraph
 } from "../engine.js";
@@ -105,6 +105,37 @@ describe("canonicalize", () => {
     }]);
     expect(result[0].versions).toHaveLength(1);
     expect(result[0].versions[0].effective_from).toBe("2022-03-01");
+  });
+  it("preserves traceability fields on each rule version", () => {
+    const result = canonicalize([SIMPLE_REG]);
+    expect(result[0].versions[0].source_clause).toBe("s.1(1)");
+    expect(result[0].versions[0].source_quote).toBe("Test regulation quote.");
+    expect(result[0].versions[0].last_verified).toBe("2026-01-02");
+    expect(result[0].versions[0].reviewer).toBe("Test reviewer");
+  });
+  it("defaults missing traceability fields to empty strings", () => {
+    const result = canonicalize([THRESHOLD_REG]);
+    const v = result[0].versions[0];
+    expect(v.source_clause).toBe("");
+    expect(v.source_quote).toBe("");
+    expect(v.last_verified).toBe("");
+    expect(v.reviewer).toBe("");
+  });
+  it("copies traceability fields from a flat rule to its version", () => {
+    const result = canonicalize([{
+      code: "FLAT_TRACE", name: "Flat Trace Reg", effective_from: "2022-03-01",
+      source_clause: "s.9", source_quote: "Flat quote.", last_verified: "2026-01-04", reviewer: "Flat reviewer",
+      conditions: { jurisdictions_any: ["US"] }
+    }]);
+    expect(result[0].versions[0].source_clause).toBe("s.9");
+    expect(result[0].versions[0].reviewer).toBe("Flat reviewer");
+  });
+  it("normalizeTraceability trims values and handles null", () => {
+    expect(normalizeTraceability(null)).toEqual({ source_clause: "", source_quote: "", last_verified: "", reviewer: "" });
+    const t = normalizeTraceability({ source_clause: " Art. 1 ", reviewer: " A " });
+    expect(t.source_clause).toBe("Art. 1");
+    expect(t.reviewer).toBe("A");
+    expect(t.source_quote).toBe("");
   });
 });
 
@@ -354,6 +385,29 @@ describe("evaluateOne", () => {
     expect(result.needs_review).toBe(false);
     expect(result.missing_facts).toEqual([]);
     expect(result.confidence).toBe(1);
+  });
+
+  it("includes the rule version traceability in the result", () => {
+    const v1 = chooseVersion(MULTI_VERSION_REG, "2022-01-01");
+    const r1 = evaluateOne(DEFAULT_PROFILE, MULTI_VERSION_REG, v1, noForce);
+    expect(r1.source_clause).toBe("s.1 (v1)");
+    expect(r1.source_quote).toBe("Version 1 quote.");
+    expect(r1.last_verified).toBe("2026-01-02");
+    expect(r1.reviewer).toBe("Test reviewer");
+
+    const v2 = chooseVersion(MULTI_VERSION_REG, "2024-01-01");
+    const r2 = evaluateOne(DEFAULT_PROFILE, MULTI_VERSION_REG, v2, noForce);
+    expect(r2.source_clause).toBe("s.2 (v2)");
+    expect(r2.reviewer).toBe("Second reviewer");
+  });
+
+  it("returns empty traceability when the rule version has none", () => {
+    const v = chooseVersion(THRESHOLD_REG, "2025-01-01");
+    const result = evaluateOne(DEFAULT_PROFILE, THRESHOLD_REG, v, noForce);
+    expect(result.source_clause).toBe("");
+    expect(result.source_quote).toBe("");
+    expect(result.last_verified).toBe("");
+    expect(result.reviewer).toBe("");
   });
 });
 

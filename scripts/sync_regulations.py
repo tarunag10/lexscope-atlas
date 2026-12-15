@@ -113,6 +113,10 @@ def canonicalize(items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
                     "status": str(item.get("status", "ACTIVE")).upper(),
                     "notes": str(item.get("notes", "")),
                     "conditions": item.get("conditions", {}),
+                    "source_clause": str(item.get("source_clause", "") or "").strip(),
+                    "source_quote": str(item.get("source_quote", "") or "").strip(),
+                    "last_verified": str(item.get("last_verified", "") or "").strip(),
+                    "reviewer": str(item.get("reviewer", "") or "").strip(),
                 }
             ]
 
@@ -131,6 +135,10 @@ def canonicalize(items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
                         "status": str(v.get("status", "ACTIVE")).upper(),
                         "notes": str(v.get("notes", "")),
                         "conditions": normalize_conditions(v.get("conditions", {})),
+                        "source_clause": str(v.get("source_clause", "") or "").strip(),
+                        "source_quote": str(v.get("source_quote", "") or "").strip(),
+                        "last_verified": str(v.get("last_verified", "") or "").strip(),
+                        "reviewer": str(v.get("reviewer", "") or "").strip(),
                     }
                     for v in versions
                 ],

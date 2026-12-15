@@ -25,7 +25,11 @@
             "AI_EMBEDDED"
           ],
           "company_sizes_any": []
-        }
+        },
+        "source_clause": "Article 2(1)(a)",
+        "source_quote": "providers placing on the market or putting into service AI systems ... irrespective of whether those providers are established or located within the Union or in a third country",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       },
       {
         "version": 2,
@@ -47,7 +51,11 @@
             "AI_EMBEDDED"
           ],
           "company_sizes_any": []
-        }
+        },
+        "source_clause": "Article 2(1)(a)",
+        "source_quote": "providers placing on the market or putting into service AI systems ... irrespective of whether those providers are established or located within the Union or in a third country",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ],
     "related_regulations": [
@@ -89,7 +97,11 @@
         },
         "exemptions": {
           "max_monthly_active_users": 250
-        }
+        },
+        "source_clause": "Article 3(1)",
+        "source_quote": "This Regulation applies to the processing of personal data in the context of the activities of an establishment of a controller or a processor in the Union...",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       },
       {
         "version": 2,
@@ -119,7 +131,11 @@
         },
         "exemptions": {
           "max_monthly_active_users": 250
-        }
+        },
+        "source_clause": "Article 3(1)",
+        "source_quote": "This Regulation applies to the processing of personal data in the context of the activities of an establishment of a controller or a processor in the Union...",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ],
     "related_regulations": [
@@ -161,7 +177,11 @@
         },
         "thresholds": {
           "min_monthly_active_users": 45000000
-        }
+        },
+        "source_clause": "Article 2(1)",
+        "source_quote": "This Regulation shall apply to intermediary services offered to recipients of the service that have their place of establishment or are located in the Union...",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ],
     "related_regulations": [
@@ -197,7 +217,11 @@
             "CRYPTO_ASSET"
           ],
           "company_sizes_any": []
-        }
+        },
+        "source_clause": "Article 1(1)",
+        "source_quote": "This Directive shall apply to investment firms, market operators, data reporting services providers, and third-country firms providing investment services or performing investment activities...",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ],
     "related_regulations": [
@@ -230,7 +254,11 @@
             "INSURANCE_PRODUCT"
           ],
           "company_sizes_any": []
-        }
+        },
+        "source_clause": "Article 2(1)",
+        "source_quote": "This Directive shall apply to direct life and non-life insurance undertakings which are established in the territory of a Member State or which wish to become established there.",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ],
     "related_regulations": [
@@ -281,7 +309,11 @@
             "MICRO",
             "SME"
           ]
-        }
+        },
+        "source_clause": "Article 2(1)",
+        "source_quote": "This Directive applies to public or private entities of a type referred to in Annex I or II which qualify as medium-sized enterprises...",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ],
     "related_regulations": [
@@ -322,7 +354,11 @@
           "company_sizes_any": [
             "MICRO"
           ]
-        }
+        },
+        "source_clause": "Article 2(1)",
+        "source_quote": "This Regulation applies to products with digital elements ... the intended purpose or reasonably foreseeable use of which includes a direct or indirect logical or physical data connection...",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ],
     "related_regulations": [
@@ -359,7 +395,11 @@
             "HEALTH_TECH"
           ],
           "company_sizes_any": []
-        }
+        },
+        "source_clause": "UK GDPR, Article 3(1)",
+        "source_quote": "This Regulation applies to the processing of personal data in the context of the activities of an establishment of a controller or a processor in the United Kingdom...",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ],
     "related_regulations": [
@@ -396,7 +436,11 @@
             "HEALTH_TECH"
           ],
           "company_sizes_any": []
-        }
+        },
+        "source_clause": "Data Protection Act 2018, s.207(1)",
+        "source_quote": "This Act applies only to processing of personal data described in subsections (1A) and (2).",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ],
     "related_regulations": [
@@ -438,7 +482,11 @@
         },
         "thresholds": {
           "min_monthly_active_users": 19000000
-        }
+        },
+        "source_clause": "Online Safety Act 2023, s.4(2)",
+        "source_quote": "A user-to-user service is a “regulated user-to-user service”, and a search service is a “regulated search service”, if the service— (a) has links with the United Kingdom...",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ]
   },
@@ -471,7 +519,11 @@
             "PAYMENTS"
           ],
           "company_sizes_any": []
-        }
+        },
+        "source_clause": "FCA Handbook PRIN 2A.1.4G",
+        "source_quote": "The Consumer Duty applies in relation to a firm’s retail market business or where the firm communicates or approves financial promotions...",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ]
   },
@@ -507,7 +559,11 @@
             "CRYPTO_ASSET"
           ],
           "company_sizes_any": []
-        }
+        },
+        "source_clause": "15 U.S.C. § 45(a)(1) (FTC Act § 5)",
+        "source_quote": "Unfair methods of competition in or affecting commerce, and unfair or deceptive acts or practices in or affecting commerce, are hereby declared unlawful.",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ]
   },
@@ -549,7 +605,11 @@
         },
         "thresholds": {
           "min_annual_revenue_usd": 25000000
-        }
+        },
+        "source_clause": "Cal. Civ. Code § 1798.140(c)(1) as enacted by AB 375 (2018)",
+        "source_quote": "does business in the State of California, and that satisfies one or more of the following thresholds: ... the personal information of 50,000 or more consumers, households, or devices.",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       },
       {
         "version": 2,
@@ -579,7 +639,11 @@
             "LARGE",
             "ENTERPRISE"
           ]
-        }
+        },
+        "source_clause": "Cal. Civ. Code § 1798.140(d)(1)",
+        "source_quote": "does business in the State of California ... (B) Alone or in combination, annually buys, sells, or shares the personal information of 100,000 or more consumers or households.",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ]
   },
@@ -610,7 +674,11 @@
             "PAYMENTS"
           ],
           "company_sizes_any": []
-        }
+        },
+        "source_clause": "15 U.S.C. § 6809(3)(A)",
+        "source_quote": "The term \"financial institution\" means any institution the business of which is engaging in financial activities as described in section 1843(k) of title 12.",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ]
   },
@@ -639,7 +707,11 @@
             "HEALTH_TECH"
           ],
           "company_sizes_any": []
-        }
+        },
+        "source_clause": "45 CFR § 160.102(a)(1)-(3)",
+        "source_quote": "the standards, requirements, and implementation specifications adopted under this subchapter apply to the following entities: (1) A health plan. (2) A health care clearinghouse. (3) A health care provider …",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ]
   },
@@ -674,7 +746,11 @@
             "SAAS"
           ],
           "company_sizes_any": []
-        }
+        },
+        "source_clause": "16 CFR § 312.3 (COPPA Rule)",
+        "source_quote": "unlawful for any operator of a website or online service directed to children, or any operator that has actual knowledge that it is collecting …",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ]
   },
@@ -710,7 +786,11 @@
         },
         "exemptions": {
           "max_annual_revenue_usd": 750000
-        }
+        },
+        "source_clause": "s.4(1) (application exclusions)",
+        "source_quote": "Parts 3, 4, 5, 6, 6A and 6B do not impose any obligation on — (a) any individual acting in a personal or domestic capacity; ... (c) any public agency",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ]
   },
@@ -752,7 +832,11 @@
             "LARGE",
             "ENTERPRISE"
           ]
-        }
+        },
+        "source_clause": "s.3(1) (application of Part 3)",
+        "source_quote": "Part 3 (except sections 7(1A) and 8) applies to any provider-owned critical information infrastructure located wholly or partly in Singapore.",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ]
   },
@@ -784,7 +868,11 @@
             "FINANCIAL_SERVICE"
           ],
           "company_sizes_any": []
-        }
+        },
+        "source_clause": "Art. 2(1)",
+        "source_quote": "Provisions of this Decree by Law shall apply to the processing of all or part of the Personal Data by means of electronic systems which operate automatically...",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ]
   },
@@ -816,7 +904,11 @@
             "PAYMENTS"
           ],
           "company_sizes_any": []
-        }
+        },
+        "source_clause": "Consumer Protection Regulation (C 8/2020), 'Scope of Application'",
+        "source_quote": "This Regulation and accompanying Standards apply to all Licensed Financial Institutions licensed by the Central Bank in relation to their activities specified in Article 65...",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ]
   },
@@ -852,7 +944,11 @@
         },
         "thresholds": {
           "min_annual_revenue_usd": 10000000
-        }
+        },
+        "source_clause": "s.3(a) (territorial application)",
+        "source_quote": "apply to the processing of digital personal data within the territory of India where the personal data is collected ... in digital form",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ],
     "related_regulations": [
@@ -890,7 +986,11 @@
             "SEARCH_SERVICE"
           ],
           "company_sizes_any": []
-        }
+        },
+        "source_clause": "Intermediary Guidelines 2021 r.3(1), read with IT Act s.79",
+        "source_quote": "An intermediary, including a social media intermediary, a significant social media intermediary and an online gaming intermediary, shall observe the following due diligence...",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ],
     "related_regulations": [
@@ -924,7 +1024,11 @@
             "PAYMENTS"
           ],
           "company_sizes_any": []
-        }
+        },
+        "source_clause": "Guidelines on Digital Lending 2022, Annex I para 1",
+        "source_quote": "These guidelines are applicable to digital lending extended by: 1.1. All Commercial Banks, ... Non-Banking Financial Companies (including Housing Finance Companies)",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ]
   },
@@ -957,7 +1061,11 @@
             "HEALTH_TECH"
           ],
           "company_sizes_any": []
-        }
+        },
+        "source_clause": "PIPEDA, S.C. 2000, c. 5, s. 4(1)",
+        "source_quote": "This Part applies to every organization in respect of personal information that (a) the organization collects, uses or discloses in the course of commercial activities",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ]
   },
@@ -993,7 +1101,11 @@
             "LARGE",
             "ENTERPRISE"
           ]
-        }
+        },
+        "source_clause": "OSFI Guideline B-10, s. A1 'Purpose and scope'",
+        "source_quote": "It is applicable to all federally regulated financial institutions, including foreign bank branches and foreign insurance company branches, to the extent it is consistent …",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ]
   },
@@ -1034,7 +1146,11 @@
         },
         "thresholds": {
           "min_annual_turnover_usd": 3000000
-        }
+        },
+        "source_clause": "Privacy Act 1988 (Cth), s.6(1)",
+        "source_quote": "APP entity means an agency or organisation.",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ]
   },
@@ -1070,7 +1186,11 @@
             "LARGE",
             "ENTERPRISE"
           ]
-        }
+        },
+        "source_clause": "APRA Prudential Standard CPS 234, para 2 (Application)",
+        "source_quote": "This Prudential Standard applies to all ‘APRA-regulated entities’ defined as: (a) authorised deposit-taking institutions (ADIs), including foreign ADIs, and non-operating holding companies authorised under the Banking Act…",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ]
   },
@@ -1107,7 +1227,11 @@
             "LARGE",
             "ENTERPRISE"
           ]
-        }
+        },
+        "source_clause": "Competition and Consumer Act 2010 (Cth), Part IVD, s.56AC(2)",
+        "source_quote": "The Minister may, by legislative instrument, designate a sector of the Australian economy by specifying:",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ]
   },
@@ -1143,7 +1267,11 @@
         },
         "thresholds": {
           "min_monthly_active_users": 5000
-        }
+        },
+        "source_clause": "Act on the Protection of Personal Information, Art. 16(2) (official English translation)",
+        "source_quote": "\"Business handling personal information\" in this Chapter and Chapters VI through VIII means a person that uses a personal information database or the equivalent for business…",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ]
   },
@@ -1174,7 +1302,11 @@
             "CRYPTO_ASSET"
           ],
           "company_sizes_any": []
-        }
+        },
+        "source_clause": "Financial Instruments and Exchange Act, Art. 29 (official English translation)",
+        "source_quote": "A person may not engage in Financial Instruments Business if that person has not been registered by the Prime Minister.",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ]
   },
@@ -1207,7 +1339,11 @@
             "MOBILE_APP"
           ],
           "company_sizes_any": []
-        }
+        },
+        "source_clause": "Lei 13.709/2018 (LGPD), Art. 3º, caput",
+        "source_quote": "Esta Lei aplica-se a qualquer operação de tratamento realizada por pessoa natural ou por pessoa jurídica de direito público ou privado, independentemente do meio, do país de sua sede...",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       },
       {
         "version": 2,
@@ -1232,7 +1368,11 @@
             "HEALTH_TECH"
           ],
           "company_sizes_any": []
-        }
+        },
+        "source_clause": "Lei 13.709/2018 (LGPD), Art. 3º, caput",
+        "source_quote": "Esta Lei aplica-se a qualquer operação de tratamento realizada por pessoa natural ou por pessoa jurídica de direito público ou privado, independentemente do meio, do país de sua sede...",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ]
   },
@@ -1266,7 +1406,11 @@
             "SEARCH_SERVICE"
           ],
           "company_sizes_any": []
-        }
+        },
+        "source_clause": "Lei 12.965/2014, Art. 11, caput",
+        "source_quote": "Em qualquer operação de coleta, armazenamento, guarda e tratamento de registros, de dados pessoais ou de comunicações... em que pelo menos um desses atos ocorra em território nacional, deverão ser obrigatoriamente respeitados a legislação brasileira...",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ]
   },
@@ -1298,7 +1442,11 @@
             "FINANCIAL_SERVICE"
           ],
           "company_sizes_any": []
-        }
+        },
+        "source_clause": "Personal Data Protection Law (Royal Decree M/19), Art. 2(1) (SDAIA official English translation)",
+        "source_quote": "The Law applies to any Processing of Personal Data related to individuals that takes place in the Kingdom by any means...",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ]
   },
@@ -1334,7 +1482,11 @@
             "LARGE",
             "ENTERPRISE"
           ]
-        }
+        },
+        "source_clause": "SAMA Cyber Security Framework (2017), §1.4 'Applicability'",
+        "source_quote": "The Framework is applicable to all Member Organizations regulated by SAMA, which include the following: All Banks operating in Saudi Arabia; All Insurance and/or Reinsurance Companies operating in Saudi Arabia...",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ]
   },
@@ -1392,7 +1544,11 @@
         },
         "thresholds": {
           "min_annual_revenue_usd": 500000000
-        }
+        },
+        "source_clause": "Basel Framework, SCO10 'Introduction', paragraph 10.1",
+        "source_quote": "This framework will be applied on a consolidated basis to internationally active banks. Consolidated supervision is the best means to provide supervisors with a comprehensive view of risks...",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ]
   },
@@ -1445,7 +1601,11 @@
             "LARGE",
             "ENTERPRISE"
           ]
-        }
+        },
+        "source_clause": "IAIS Insurance Core Principles, Introduction, paragraph 6",
+        "source_quote": "The ICPs apply to the supervision of all insurers, whether private or government-controlled insurers that compete with private enterprises, wherever their business is conducted, including through e-commerce.",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ]
   },
@@ -1497,7 +1657,11 @@
             "SME",
             "MID"
           ]
-        }
+        },
+        "source_clause": "Article 1(2)",
+        "source_quote": "This Regulation shall apply to core platform services provided or offered by gatekeepers to business users established in the Union or end users established or located in the Union...",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ],
     "related_regulations": [
@@ -1544,7 +1708,11 @@
           "company_sizes_any": [
             "MICRO"
           ]
-        }
+        },
+        "source_clause": "Regulation (EU) 2022/2554, Article 2(1)",
+        "source_quote": "Without prejudice to paragraphs 3 and 4, this Regulation applies to the following entities:",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ],
     "related_regulations": [
@@ -1587,7 +1755,11 @@
             "LARGE",
             "ENTERPRISE"
           ]
-        }
+        },
+        "source_clause": "Regulation (EU) 2023/2854, Article 1(3)",
+        "source_quote": "This Regulation applies to: (a) manufacturers of connected products placed on the market in the Union and providers of related services, irrespective of the place of establishment...",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ]
   },
@@ -1625,7 +1797,11 @@
         },
         "thresholds": {
           "min_monthly_active_users": 50000
-        }
+        },
+        "source_clause": "Privacy and Electronic Communications Regulations 2003, reg. 2(1)",
+        "source_quote": "“public communications provider” means a provider of a public electronic communications network or a public electronic communications service",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ],
     "related_regulations": [
@@ -1674,7 +1850,11 @@
             "MICRO"
           ],
           "max_annual_turnover_usd": 200000
-        }
+        },
+        "source_clause": "Payment Services Regulations 2017, reg. 138(1)",
+        "source_quote": "A person may not provide a payment service in the United Kingdom, or purport to do so, unless the person is—",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ]
   },
@@ -1707,7 +1887,11 @@
             "INVESTMENT_PRODUCT"
           ],
           "company_sizes_any": []
-        }
+        },
+        "source_clause": "Money Laundering Regulations 2017, reg. 8(1)",
+        "source_quote": "Parts 1 to 6, 7A and 8 to 11 apply to the persons (“relevant persons”) acting in the course of business carried on by them in the United Kingdom...",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ]
   },
@@ -1769,7 +1953,11 @@
             "STARTUP"
           ],
           "max_monthly_active_users": 50000
-        }
+        },
+        "source_clause": "CERT-In Directions dated 28.04.2022, para (ii)",
+        "source_quote": "Any service provider, intermediary, data centre, body corporate and Government organisation shall mandatorily report cyber incidents ... to CERT-In within 6 hours...",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ]
   },
@@ -1808,7 +1996,11 @@
         ],
         "thresholds": {
           "min_annual_turnover_usd": 100000
-        }
+        },
+        "source_clause": "Payment and Settlement Systems Act 2007, s.4(1)",
+        "source_quote": "No person, other than the Reserve Bank, shall commence or operate a payment system except under and in accordance with an authorisation issued by the Reserve Bank…",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ],
     "related_regulations": [
@@ -1847,7 +2039,11 @@
             "LARGE",
             "ENTERPRISE"
           ]
-        }
+        },
+        "source_clause": "SEBI CSCRF circular dated 20 Aug 2024, para 16 (Applicability)",
+        "source_quote": "The framework shall be applicable to the following REs: 16.1. Alternative Investment Funds (AIFs)…",
+        "last_verified": "2026-12-15",
+        "reviewer": "AI-assisted draft; legal review pending"
       }
     ]
   }

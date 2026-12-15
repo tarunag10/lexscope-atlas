@@ -388,3 +388,49 @@ describe("Scenario: Incomplete profile facts", () => {
     }
   });
 });
+
+// ──────────────────────────────────────────────────────────────────────
+// Scenario 8: Rule pack traceability
+// ──────────────────────────────────────────────────────────────────────
+describe("Scenario: Rule pack traceability", () => {
+  const packs = [
+    { file: "./data/regulations.seed.json", data: seed },
+    { file: "./data/sources/india.fintech.json", data: JSON.parse(readFileSync("./data/sources/india.fintech.json", "utf8")) },
+  ];
+
+  it("gives every rule version a clause, quote, verification date and reviewer", () => {
+    for (const pack of packs) {
+      for (const reg of pack.data) {
+        for (const version of reg.versions) {
+          expect(version.source_clause, `${reg.code} v${version.version} source_clause`).toBeTruthy();
+          expect(version.source_quote, `${reg.code} v${version.version} source_quote`).toBeTruthy();
+          expect(version.last_verified, `${reg.code} v${version.version} last_verified`).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+          expect(version.reviewer, `${reg.code} v${version.version} reviewer`).toBeTruthy();
+        }
+      }
+    }
+  });
+
+  it("puts the chosen version traceability into the evaluation result", () => {
+    const results = evalAll(EU_NATIVE_SME);
+    const gdpr = find(results, "EU_GDPR");
+    expect(gdpr.source_clause).toBe("Article 3(1)");
+    expect(gdpr.source_quote).toContain("establishment of a controller or a processor in the Union");
+    expect(gdpr.last_verified).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(gdpr.reviewer).toBeTruthy();
+  });
+
+  it("uses the version-specific clause for CCPA v1 and CPRA v2", () => {
+    const profile = { ...US_FINSERV, as_of_date: "2020-06-01" };
+    const old = catalog.find(r => r.code === "US_CCPA_CPRA");
+    const v1 = chooseVersion(old, profile.as_of_date);
+    const r1 = evaluateOne(profile, old, v1, evaluateBranchRules(profile));
+    expect(r1.version).toBe(1);
+    expect(r1.source_clause).toContain("1798.140(c)(1)");
+
+    const v2 = chooseVersion(old, "2025-06-01");
+    const r2 = evaluateOne(profile, old, v2, evaluateBranchRules(profile));
+    expect(r2.version).toBe(2);
+    expect(r2.source_clause).toContain("1798.140(d)(1)");
+  });
+});

@@ -12,7 +12,7 @@ export const STORAGE_KEY = "lexscope_atlas_imports_v1";
 export const PROFILES_KEY = "lexscope_profiles_v1";
 export const THEME_KEY = "lexscope_theme";
 export const API_KEYS_KEY = "lexscope_api_keys_v1";
-export const CATALOG_CACHE_KEY = "lexscope_catalog_cache_v1";
+export const CATALOG_CACHE_KEY = "lexscope_catalog_cache_v2";
 
 // Time to wait before showing a skeleton, so fast loads do not flash it.
 export const SKELETON_DELAY_MS = 200;

@@ -1,5 +1,22 @@
 # Changelog — LexScope Atlas
 
+## Unreleased — Rule traceability
+
+### New
+- Each rule version in the packs now carries `source_clause`, `source_quote`, `last_verified` and `reviewer`. The seed pack (49 versions) and the India extension pack (1 version) are filled; dates are 2026-12-15 and the reviewer is marked as an AI-assisted draft with legal review pending
+- `engine.js`: `normalizeTraceability()` fills the four fields on each version in `canonicalize()`, and `evaluateOne()` copies the chosen version's fields into the result
+- `index.html`: the result details ("Show details") now show a "Source and review trail" block with source clause, source quote, last verified date and reviewer. Missing values read "Not recorded"
+- `scripts/sync_regulations.py`: keeps the four fields when it rebuilds `data/regulations.auto.json`
+
+### Changed
+- `shared.js`: the catalog cache key is now `lexscope_catalog_cache_v2`, so browsers fetch the packs with the new fields
+
+### Tests
+- `tests/engine.test.js`: tests for `normalizeTraceability`, traceability on versions and flat rules, version-specific metadata in results and empty defaults
+- `tests/scenarios.test.js`: checks every version in both packs has all four fields, plus CCPA v1 and CPRA v2 clauses in results
+- `tests/page-regressions.test.js`: checks the result details wire the four fields
+- Total suite: 176 tests across 7 files
+
 ## Unreleased — Missing facts ask for review
 
 ### Changed
