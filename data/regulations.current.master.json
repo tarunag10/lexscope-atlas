@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-03-13T18:32:08Z",
+  "generated_at": "2026-12-15T23:27:23Z",
   "description": "Master snapshot of current app regulation catalog (seed + auto-sourced)",
   "regulation_count": 46,
   "items": [
@@ -16,6 +16,14 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "",
+          "source_citation": "",
+          "source_excerpt": "",
+          "retrieved_at": null,
+          "catalog_version": "",
+          "verification_level": "",
+          "open_text_notes": "",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "AU"
@@ -55,6 +63,14 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "",
+          "source_citation": "",
+          "source_excerpt": "",
+          "retrieved_at": null,
+          "catalog_version": "",
+          "verification_level": "",
+          "open_text_notes": "",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "AU"
@@ -93,6 +109,14 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "",
+          "source_citation": "",
+          "source_excerpt": "",
+          "retrieved_at": null,
+          "catalog_version": "",
+          "verification_level": "",
+          "open_text_notes": "",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "AU"
@@ -133,6 +157,14 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "",
+          "source_citation": "",
+          "source_excerpt": "",
+          "retrieved_at": null,
+          "catalog_version": "",
+          "verification_level": "",
+          "open_text_notes": "",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "EU",
@@ -190,6 +222,14 @@
           "repealed_on": "2022-08-01",
           "status": "REPEALED",
           "notes": "Pre-ANPD enforcement transition period.",
+          "source_citation": "",
+          "source_excerpt": "",
+          "retrieved_at": null,
+          "catalog_version": "",
+          "verification_level": "",
+          "open_text_notes": "",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "BR"
@@ -214,6 +254,14 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "ANPD-sanction period.",
+          "source_citation": "",
+          "source_excerpt": "",
+          "retrieved_at": null,
+          "catalog_version": "",
+          "verification_level": "",
+          "open_text_notes": "",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "BR"
@@ -249,6 +297,14 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "",
+          "source_citation": "",
+          "source_excerpt": "",
+          "retrieved_at": null,
+          "catalog_version": "",
+          "verification_level": "",
+          "open_text_notes": "",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "BR"
@@ -285,6 +341,14 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "",
+          "source_citation": "",
+          "source_excerpt": "",
+          "retrieved_at": null,
+          "catalog_version": "",
+          "verification_level": "",
+          "open_text_notes": "",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "CA"
@@ -323,6 +387,14 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "",
+          "source_citation": "",
+          "source_excerpt": "",
+          "retrieved_at": null,
+          "catalog_version": "",
+          "verification_level": "",
+          "open_text_notes": "",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "CA"
@@ -358,6 +430,14 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "",
+          "source_citation": "Article 2 (Scope)",
+          "source_excerpt": "This Regulation applies to products with digital elements made available on the market.",
+          "retrieved_at": "2026-12-15",
+          "catalog_version": "2026-12-15",
+          "verification_level": "deterministic",
+          "open_text_notes": "Micro enterprises receive simplified obligations.",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "EU"
@@ -392,6 +472,44 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "Core obligations phased by timeline.",
+          "source_citation": "",
+          "source_excerpt": "",
+          "retrieved_at": null,
+          "catalog_version": "",
+          "verification_level": "",
+          "open_text_notes": "",
+          "defeats": [],
+          "exceptions": [],
+          "conditions": {
+            "jurisdictions_any": [
+              "EU"
+            ],
+            "markets_any": [
+              "EU"
+            ],
+            "industries_any": [],
+            "product_types_any": [
+              "AI_MODEL",
+              "AI_SAAS",
+              "AI_EMBEDDED"
+            ],
+            "company_sizes_any": []
+          }
+        },
+        {
+          "version": 2,
+          "effective_from": "2027-01-01",
+          "repealed_on": null,
+          "status": "ACTIVE",
+          "notes": "Full enforcement of all risk-level obligations incl. general-purpose AI.",
+          "source_citation": "",
+          "source_excerpt": "",
+          "retrieved_at": null,
+          "catalog_version": "",
+          "verification_level": "",
+          "open_text_notes": "",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "EU"
@@ -423,6 +541,14 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "",
+          "source_citation": "",
+          "source_excerpt": "",
+          "retrieved_at": null,
+          "catalog_version": "",
+          "verification_level": "",
+          "open_text_notes": "",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "EU"
@@ -463,6 +589,14 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "",
+          "source_citation": "",
+          "source_excerpt": "",
+          "retrieved_at": null,
+          "catalog_version": "",
+          "verification_level": "",
+          "open_text_notes": "",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "EU"
@@ -502,6 +636,14 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "",
+          "source_citation": "",
+          "source_excerpt": "",
+          "retrieved_at": null,
+          "catalog_version": "",
+          "verification_level": "",
+          "open_text_notes": "",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "EU"
@@ -542,6 +684,14 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "",
+          "source_citation": "Article 33 (Very large online platforms)",
+          "source_excerpt": "Very large online platforms shall identify, analyse and assess systemic risks arising from their services.",
+          "retrieved_at": "2026-12-15",
+          "catalog_version": "2026-12-15",
+          "verification_level": "threshold",
+          "open_text_notes": "Threshold applies to platforms with more than 45 million monthly active recipients in the EU.",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "EU"
@@ -578,6 +728,49 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "",
+          "source_citation": "",
+          "source_excerpt": "",
+          "retrieved_at": null,
+          "catalog_version": "",
+          "verification_level": "",
+          "open_text_notes": "",
+          "defeats": [],
+          "exceptions": [],
+          "conditions": {
+            "jurisdictions_any": [
+              "EU"
+            ],
+            "markets_any": [
+              "EU"
+            ],
+            "industries_any": [],
+            "product_types_any": [
+              "AI_MODEL",
+              "AI_SAAS",
+              "DIGITAL_PLATFORM",
+              "SAAS",
+              "MOBILE_APP",
+              "FINANCIAL_SERVICE",
+              "HEALTH_TECH",
+              "INSURANCE_PRODUCT"
+            ],
+            "company_sizes_any": []
+          }
+        },
+        {
+          "version": 2,
+          "effective_from": "2026-06-01",
+          "repealed_on": null,
+          "status": "ACTIVE",
+          "notes": "Proposed amendment expanding scope to AI-processed personal data.",
+          "source_citation": "",
+          "source_excerpt": "",
+          "retrieved_at": null,
+          "catalog_version": "",
+          "verification_level": "",
+          "open_text_notes": "",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "EU"
@@ -614,6 +807,14 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "",
+          "source_citation": "Article 2(1) (Scope)",
+          "source_excerpt": "This Directive applies to investment firms, credit institutions, and market operators when providing investment services or performing investment activities.",
+          "retrieved_at": "2026-12-15",
+          "catalog_version": "2026-12-15",
+          "verification_level": "deterministic",
+          "open_text_notes": "",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "EU"
@@ -647,6 +848,14 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "",
+          "source_citation": "Article 2 (Scope)",
+          "source_excerpt": "This Directive lays down requirements for the taking up and pursuit of insurance and reinsurance business.",
+          "retrieved_at": "2026-12-15",
+          "catalog_version": "2026-12-15",
+          "verification_level": "deterministic",
+          "open_text_notes": "",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "EU"
@@ -678,6 +887,14 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "",
+          "source_citation": "",
+          "source_excerpt": "",
+          "retrieved_at": null,
+          "catalog_version": "",
+          "verification_level": "",
+          "open_text_notes": "",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "EU",
@@ -733,6 +950,14 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "",
+          "source_citation": "",
+          "source_excerpt": "",
+          "retrieved_at": null,
+          "catalog_version": "",
+          "verification_level": "",
+          "open_text_notes": "",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "IN"
@@ -778,6 +1003,14 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "",
+          "source_citation": "",
+          "source_excerpt": "",
+          "retrieved_at": null,
+          "catalog_version": "",
+          "verification_level": "",
+          "open_text_notes": "",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "IN"
@@ -813,6 +1046,14 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "",
+          "source_citation": "",
+          "source_excerpt": "",
+          "retrieved_at": null,
+          "catalog_version": "",
+          "verification_level": "",
+          "open_text_notes": "",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "IN"
@@ -849,6 +1090,14 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "",
+          "source_citation": "",
+          "source_excerpt": "",
+          "retrieved_at": null,
+          "catalog_version": "",
+          "verification_level": "",
+          "open_text_notes": "",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "IN"
@@ -881,6 +1130,14 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "",
+          "source_citation": "",
+          "source_excerpt": "",
+          "retrieved_at": null,
+          "catalog_version": "",
+          "verification_level": "",
+          "open_text_notes": "",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "IN"
@@ -913,6 +1170,14 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "",
+          "source_citation": "",
+          "source_excerpt": "",
+          "retrieved_at": null,
+          "catalog_version": "",
+          "verification_level": "",
+          "open_text_notes": "",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "IN"
@@ -951,6 +1216,14 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "Sample extension pack rule.",
+          "source_citation": "",
+          "source_excerpt": "",
+          "retrieved_at": null,
+          "catalog_version": "",
+          "verification_level": "",
+          "open_text_notes": "",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "IN"
@@ -983,6 +1256,14 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "",
+          "source_citation": "",
+          "source_excerpt": "",
+          "retrieved_at": null,
+          "catalog_version": "",
+          "verification_level": "",
+          "open_text_notes": "",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "JP"
@@ -1018,6 +1299,14 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "",
+          "source_citation": "",
+          "source_excerpt": "",
+          "retrieved_at": null,
+          "catalog_version": "",
+          "verification_level": "",
+          "open_text_notes": "",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "JP"
@@ -1051,6 +1340,14 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "",
+          "source_citation": "Article 2 (Scope)",
+          "source_excerpt": "This Directive applies to essential and important entities across specified sectors.",
+          "retrieved_at": "2026-12-15",
+          "catalog_version": "2026-12-15",
+          "verification_level": "deterministic",
+          "open_text_notes": "Entity classification as essential or important depends on sector and size thresholds.",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "EU"
@@ -1094,6 +1391,14 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "",
+          "source_citation": "",
+          "source_excerpt": "",
+          "retrieved_at": null,
+          "catalog_version": "",
+          "verification_level": "",
+          "open_text_notes": "",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "SA"
@@ -1128,6 +1433,14 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "",
+          "source_citation": "",
+          "source_excerpt": "",
+          "retrieved_at": null,
+          "catalog_version": "",
+          "verification_level": "",
+          "open_text_notes": "",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "SA"
@@ -1166,6 +1479,14 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "",
+          "source_citation": "",
+          "source_excerpt": "",
+          "retrieved_at": null,
+          "catalog_version": "",
+          "verification_level": "",
+          "open_text_notes": "",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "SG"
@@ -1210,6 +1531,14 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "",
+          "source_citation": "",
+          "source_excerpt": "",
+          "retrieved_at": null,
+          "catalog_version": "",
+          "verification_level": "",
+          "open_text_notes": "",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "SG"
@@ -1245,6 +1574,14 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "",
+          "source_citation": "",
+          "source_excerpt": "",
+          "retrieved_at": null,
+          "catalog_version": "",
+          "verification_level": "",
+          "open_text_notes": "",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "UAE"
@@ -1279,6 +1616,14 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "",
+          "source_citation": "",
+          "source_excerpt": "",
+          "retrieved_at": null,
+          "catalog_version": "",
+          "verification_level": "",
+          "open_text_notes": "",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "UAE"
@@ -1313,6 +1658,14 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "",
+          "source_citation": "PRIN 2A (Consumer Duty)",
+          "source_excerpt": "A firm must act to deliver good outcomes for retail customers.",
+          "retrieved_at": "2026-12-15",
+          "catalog_version": "2026-12-15",
+          "verification_level": "deterministic",
+          "open_text_notes": "",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "UK"
@@ -1348,6 +1701,14 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "",
+          "source_citation": "",
+          "source_excerpt": "",
+          "retrieved_at": null,
+          "catalog_version": "",
+          "verification_level": "",
+          "open_text_notes": "",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "UK"
@@ -1383,6 +1744,14 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "",
+          "source_citation": "",
+          "source_excerpt": "",
+          "retrieved_at": null,
+          "catalog_version": "",
+          "verification_level": "",
+          "open_text_notes": "",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "UK"
@@ -1418,6 +1787,14 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "",
+          "source_citation": "",
+          "source_excerpt": "",
+          "retrieved_at": null,
+          "catalog_version": "",
+          "verification_level": "",
+          "open_text_notes": "",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "UK"
@@ -1453,6 +1830,14 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "",
+          "source_citation": "Section 4 (Regulated services)",
+          "source_excerpt": "A service is regulated if it has a significant number of UK users or targets the UK market.",
+          "retrieved_at": "2026-12-15",
+          "catalog_version": "2026-12-15",
+          "verification_level": "threshold",
+          "open_text_notes": "Threshold applies to services with more than 19 million monthly UK users.",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "UK"
@@ -1490,6 +1875,14 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "",
+          "source_citation": "",
+          "source_excerpt": "",
+          "retrieved_at": null,
+          "catalog_version": "",
+          "verification_level": "",
+          "open_text_notes": "",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "UK"
@@ -1527,6 +1920,14 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "",
+          "source_citation": "",
+          "source_excerpt": "",
+          "retrieved_at": null,
+          "catalog_version": "",
+          "verification_level": "",
+          "open_text_notes": "",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "UK"
@@ -1559,6 +1960,14 @@
           "repealed_on": "2023-01-01",
           "status": "REPEALED",
           "notes": "Original CCPA baseline period.",
+          "source_citation": "Civil Code 1798.140 (Business definition)",
+          "source_excerpt": "A business is a for-profit entity that collects consumers' personal information and meets revenue or data thresholds.",
+          "retrieved_at": "2026-12-15",
+          "catalog_version": "2026-12-15",
+          "verification_level": "threshold",
+          "open_text_notes": "Thresholds determine whether an entity qualifies as a business.",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "US"
@@ -1589,6 +1998,14 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "CPRA expanded obligations and enforcement regime.",
+          "source_citation": "CPRA amendments (2023)",
+          "source_excerpt": "Expanded obligations and enforcement regime for businesses handling consumer personal information.",
+          "retrieved_at": "2026-12-15",
+          "catalog_version": "2026-12-15",
+          "verification_level": "deterministic",
+          "open_text_notes": "",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "US"
@@ -1629,6 +2046,14 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "",
+          "source_citation": "",
+          "source_excerpt": "",
+          "retrieved_at": null,
+          "catalog_version": "",
+          "verification_level": "",
+          "open_text_notes": "",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "US"
@@ -1666,6 +2091,14 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "",
+          "source_citation": "Section 5 (Unfair or deceptive acts or practices)",
+          "source_excerpt": "Unfair or deceptive acts or practices in or affecting commerce are declared unlawful.",
+          "retrieved_at": "2026-12-15",
+          "catalog_version": "2026-12-15",
+          "verification_level": "deterministic",
+          "open_text_notes": "",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "US"
@@ -1704,6 +2137,14 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "",
+          "source_citation": "Section 501(b) (Safeguards Rule)",
+          "source_excerpt": "Financial institutions must protect the security and confidentiality of customer records and information.",
+          "retrieved_at": "2026-12-15",
+          "catalog_version": "2026-12-15",
+          "verification_level": "deterministic",
+          "open_text_notes": "",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "US"
@@ -1737,6 +2178,14 @@
           "repealed_on": null,
           "status": "ACTIVE",
           "notes": "",
+          "source_citation": "",
+          "source_excerpt": "",
+          "retrieved_at": null,
+          "catalog_version": "",
+          "verification_level": "",
+          "open_text_notes": "",
+          "defeats": [],
+          "exceptions": [],
           "conditions": {
             "jurisdictions_any": [
               "US"
