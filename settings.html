@@ -12,7 +12,8 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   </head>
   <body>
-    <main class="wrap">
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <main id="main-content" class="wrap" tabindex="-1" role="main">
       <section class="page-head">
         <div class="eyebrow">Account</div>
         <h1>Settings</h1>
@@ -106,9 +107,9 @@
       </div>
 
 
-      <div class="toast" id="toast"></div>
-      <div class="footer-credit">Created by Tarun Agarwal</div>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
     </main>
+    <footer class="footer-credit" role="contentinfo">Created by Tarun Agarwal</footer>
 
     <script type="module">
       import {

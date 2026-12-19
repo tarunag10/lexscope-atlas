@@ -202,11 +202,12 @@ export function renderNav(activePage) {
   ];
   const header = document.createElement("header");
   header.className = "site-header";
+  header.setAttribute("role", "banner");
   const navLinks = pages.map((p) =>
     `<a href="${p.href}" class="nav-link${p.id === activePage ? " active" : ""}"${p.id === activePage ? ' aria-current="page"' : ""}>${p.label}</a>`
   ).join("");
   header.innerHTML = `
-    <nav class="site-nav" aria-label="Primary">
+    <nav class="site-nav" role="navigation" aria-label="Primary">
       <a class="site-brand" href="index.html">
         <span class="brand-mark" aria-hidden="true"></span>
         <span>LexScope Atlas</span>
@@ -234,7 +235,13 @@ export function renderNav(activePage) {
 // ── Shared Page Shell ──
 export function initPage(activePage) {
   if (!document.querySelector(".site-header")) {
-    document.body.prepend(renderNav(activePage));
+    const header = renderNav(activePage);
+    const skipLink = document.querySelector(".skip-link");
+    if (skipLink && skipLink.parentNode === document.body) {
+      document.body.insertBefore(header, skipLink.nextSibling);
+    } else {
+      document.body.prepend(header);
+    }
   }
 
   initTheme();

@@ -11,7 +11,8 @@
     <link rel="stylesheet" href="shared.css" />
   </head>
   <body>
-    <main class="wrap">
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <main id="main-content" class="wrap" tabindex="-1" role="main">
       <section class="page-hero">
         <div class="eyebrow">Regulatory applicability</div>
         <h1>Know which regulations apply before you ask.</h1>
@@ -151,10 +152,9 @@
 
       <section id="results" class="results"></section>
       <div id="printableReport"></div>
-      <div class="toast" id="toast"></div>
-      <div class="footer-credit">Created by Tarun Agarwal</div>
-
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
     </main>
+    <footer class="footer-credit" role="contentinfo">Created by Tarun Agarwal</footer>
 
     <script type="module">
       import {

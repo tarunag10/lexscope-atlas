@@ -11,7 +11,8 @@
     <link rel="stylesheet" href="shared.css" />
   </head>
   <body>
-    <main class="wrap">
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <main id="main-content" class="wrap" tabindex="-1" role="main">
       <section class="page-head">
         <div class="eyebrow">Workspace</div>
         <h1>Compare jurisdictions</h1>
@@ -34,9 +35,9 @@
         <div id="compareOutput"></div>
       </div>
 
-      <div class="toast" id="toast"></div>
-      <div class="footer-credit">Created by Tarun Agarwal</div>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
     </main>
+    <footer class="footer-credit" role="contentinfo">Created by Tarun Agarwal</footer>
 
     <script type="module">
       import {

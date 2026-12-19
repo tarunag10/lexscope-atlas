@@ -88,11 +88,26 @@
       .meta { color: #385767; font-size: 0.86rem; margin-top: 4px; }
       .reason { margin-top: 5px; color: #1f3945; }
       a { color: #0a668d; }
+      .skip-link {
+        position: absolute;
+        left: -9999px;
+        top: 8px;
+        z-index: 100;
+        padding: 10px 16px;
+        border-radius: 10px;
+        background: var(--brand);
+        color: #fff;
+        font-weight: 700;
+        text-decoration: none;
+      }
+      .skip-link:focus { left: 8px; color: #fff; outline: 2px solid var(--ink); outline-offset: 2px; }
+      #main-content:focus { outline: none; }
       .inline-note { margin-top: 6px; font-size: 0.85rem; color: var(--muted); }
     </style>
   </head>
   <body>
-    <main class="wrap">
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <main id="main-content" class="wrap" tabindex="-1" role="main">
       <h1>LexScope Global</h1>
       <p class="sub">Scalable regulatory applicability checker with versioned rules, effective dates, repeal handling, and admin import for JSON/CSV.</p>
       <span class="pill" id="catalogPill">Loading...</span>

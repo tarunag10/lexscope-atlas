@@ -134,3 +134,44 @@ describe("keyboard and screen reader hooks", () => {
     expect(settings).toContain("ArrowRight");
   });
 });
+
+describe("skip link and landmarks", () => {
+  const pages = ["index.html", "checklist.html", "chat.html", "compare.html", "dashboard.html", "news.html", "settings.html"];
+  const shared = read("./shared.js");
+
+  for (const page of pages) {
+    it(`${page} starts with a skip link to a focusable main landmark`, () => {
+      const html = read(`./${page}`);
+      expect(html).toMatch(/<body>\s*<a class="skip-link" href="#main-content">/);
+      expect(html).toContain('<main id="main-content" class="wrap" tabindex="-1" role="main">');
+      expect(html.indexOf('class="skip-link"')).toBeLessThan(html.indexOf('<main id="main-content"'));
+    });
+
+    it(`${page} has a contentinfo footer outside main and a status toast`, () => {
+      const html = read(`./${page}`);
+      const footer = '<footer class="footer-credit" role="contentinfo">';
+      expect(html).toContain(footer);
+      expect(html.indexOf("</main>")).toBeLessThan(html.indexOf(footer));
+      expect(html).toContain('class="toast" id="toast" role="status" aria-live="polite"');
+    });
+  }
+
+  it("legacy frontend page also has a skip link and main landmark", () => {
+    const html = read("./frontend/index.html");
+    expect(html).toContain('class="skip-link" href="#main-content"');
+    expect(html).toContain('<main id="main-content" class="wrap" tabindex="-1" role="main">');
+  });
+
+  it("injected header is a banner with a navigation landmark after the skip link", () => {
+    expect(shared).toContain('header.setAttribute("role", "banner")');
+    expect(shared).toContain('role="navigation" aria-label="Primary"');
+    expect(shared).toContain("skipLink.nextSibling");
+  });
+
+  it("skip link is hidden until focused and main focus outline is suppressed", () => {
+    expect(css).toContain(".skip-link");
+    expect(css).toContain("transform: translateY(-200%)");
+    expect(css).toMatch(/\.skip-link:focus\s*\{[^}]*transform:\s*translateY\(0\)/);
+    expect(css).toContain("#main-content:focus { outline: none; }");
+  });
+});
