@@ -134,7 +134,11 @@ export function getStoredProfile() {
 // ── Theme ──
 export function initTheme() {
   const saved = localStorage.getItem(THEME_KEY);
-  if (saved) document.documentElement.setAttribute("data-theme", saved);
+  if (saved) {
+    document.documentElement.setAttribute("data-theme", saved);
+  } else if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
+    document.documentElement.setAttribute("data-theme", "dark");
+  }
   updateThemeIcon();
 }
 
@@ -152,7 +156,11 @@ export function updateThemeIcon() {
   if (!el) return;
   const theme = document.documentElement.getAttribute("data-theme");
   const isDark = theme === "dark" || (!theme && window.matchMedia("(prefers-color-scheme: dark)").matches);
-  el.textContent = isDark ? "\u2600\uFE0F" : "\uD83C\uDF19";
+  el.innerHTML = isDark
+    ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'
+    : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+  el.setAttribute("aria-label", isDark ? "Switch to light mode" : "Switch to dark mode");
+  el.title = isDark ? "Switch to light mode" : "Switch to dark mode";
 }
 
 export function isDarkMode() {
@@ -185,67 +193,73 @@ export function getSupaClient() { return supaClient; }
 export function renderNav(activePage) {
   const pages = [
     { id: "evaluate", label: "Home", href: "index.html" },
-    { id: "dashboard", label: "History", href: "dashboard.html" },
+    { id: "dashboard", label: "Dashboard", href: "dashboard.html" },
     { id: "compare", label: "Compare", href: "compare.html" },
-    { id: "checklist", label: "Resources", href: "checklist.html" },
+    { id: "checklist", label: "Checklist", href: "checklist.html" },
     { id: "news", label: "News", href: "news.html" },
     { id: "chat", label: "AI Chat", href: "chat.html" },
     { id: "settings", label: "Settings", href: "settings.html" },
   ];
-  const nav = document.createElement("nav");
-  nav.className = "site-nav";
-  nav.setAttribute("aria-label", "Primary");
+  const header = document.createElement("header");
+  header.className = "site-header";
   const navLinks = pages.map((p) =>
-    `<a href="${p.href}" class="nav-link${p.id === activePage ? " active" : ""}">${p.label}</a>`
+    `<a href="${p.href}" class="nav-link${p.id === activePage ? " active" : ""}"${p.id === activePage ? ' aria-current="page"' : ""}>${p.label}</a>`
   ).join("");
-  nav.innerHTML = `
-    <button
-      type="button"
-      class="nav-toggle"
-      aria-label="Open navigation menu"
-      aria-expanded="false"
-      aria-controls="siteNavLinks"
-    >
-      <span class="nav-toggle-bar"></span>
-      <span class="nav-toggle-bar"></span>
-      <span class="nav-toggle-bar"></span>
-    </button>
-    <div id="siteNavLinks" class="site-nav-links">
-      ${navLinks}
-    </div>
+  header.innerHTML = `
+    <nav class="site-nav" aria-label="Primary">
+      <a class="site-brand" href="index.html">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>LexScope Atlas</span>
+      </a>
+      <div id="siteNavLinks" class="site-nav-links">
+        ${navLinks}
+      </div>
+      <button type="button" class="theme-toggle" id="themeToggle" aria-label="Switch theme"></button>
+      <button
+        type="button"
+        class="nav-toggle"
+        aria-label="Open navigation menu"
+        aria-expanded="false"
+        aria-controls="siteNavLinks"
+      >
+        <span class="nav-toggle-bar"></span>
+        <span class="nav-toggle-bar"></span>
+        <span class="nav-toggle-bar"></span>
+      </button>
+    </nav>
   `;
-  return nav;
+  return header;
 }
 
 // ── Shared Page Shell ──
 export function initPage(activePage) {
+  if (!document.querySelector(".site-header")) {
+    document.body.prepend(renderNav(activePage));
+  }
+
   initTheme();
   const themeBtn = document.getElementById("themeToggle");
   if (themeBtn) themeBtn.addEventListener("click", toggleTheme);
 
-  // Insert nav after hero
-  const hero = document.querySelector(".hero");
-  if (hero) {
-    const nav = renderNav(activePage);
-    hero.after(nav);
-
-    const navToggle = nav.querySelector(".nav-toggle");
-    const navLinks = nav.querySelector(".site-nav-links");
+  const header = document.querySelector(".site-header");
+  if (header) {
+    const navToggle = header.querySelector(".nav-toggle");
+    const navLinks = header.querySelector(".site-nav-links");
     const closeMenu = () => {
-      nav.classList.remove("is-open");
+      if (navLinks) navLinks.classList.remove("open");
       if (navToggle) navToggle.setAttribute("aria-expanded", "false");
     };
     if (navToggle && navLinks) {
       navToggle.addEventListener("click", () => {
-        const isOpen = nav.classList.toggle("is-open");
+        const isOpen = navLinks.classList.toggle("open");
         navToggle.setAttribute("aria-expanded", String(isOpen));
       });
       navLinks.querySelectorAll("a").forEach((link) => {
         link.addEventListener("click", closeMenu);
       });
       document.addEventListener("click", (event) => {
-        if (!nav.classList.contains("is-open")) return;
-        if (!nav.contains(event.target)) closeMenu();
+        if (!navLinks.classList.contains("open")) return;
+        if (!header.contains(event.target)) closeMenu();
       });
       document.addEventListener("keydown", (event) => {
         if (event.key === "Escape") closeMenu();

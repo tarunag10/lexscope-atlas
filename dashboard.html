@@ -13,13 +13,10 @@
   </head>
   <body>
     <main class="wrap">
-      <section class="hero">
-        <div class="hero-title-row">
-          <div class="hero-icon"></div>
-          <h1>LexScope Atlas</h1>
-          <button class="theme-toggle" id="themeToggle" type="button" title="Toggle dark mode"></button>
-        </div>
-        <p class="sub">Risk Dashboard &mdash; Visual breakdown of your latest regulatory evaluation.</p>
+      <section class="page-head">
+        <div class="eyebrow">Insights</div>
+        <h1>Risk dashboard</h1>
+        <p class="sub">A visual breakdown of your latest regulatory evaluation.</p>
       </section>
 
       <div id="dashContent">
@@ -64,19 +61,16 @@
             <div class="meta" style="margin-bottom:12px">${profile ? `As of ${profile.as_of_date} &middot; ${profile.jurisdiction} &middot; ${profile.industry}` : ""}</div>
             <div class="summary-metrics">
               <div class="metric-card">
-                <div class="metric-icon">📋</div>
                 <div class="metric-number brand">${results.length}</div>
                 <div class="metric-label">Evaluated</div>
               </div>
               <div class="metric-card">
-                <div class="metric-icon">✅</div>
                 <div class="metric-number green">${applicable.length}</div>
                 <div class="metric-label">Applicable</div>
               </div>
               <div class="metric-card">
-                <div class="metric-icon">⛔</div>
                 <div class="metric-number red">${notApplicable.length}</div>
-                <div class="metric-label">Not Applicable</div>
+                <div class="metric-label">Not applicable</div>
               </div>
             </div>
           </div>
@@ -93,15 +87,15 @@
         // Donut
         riskCharts.push(new Chart(document.getElementById("chartDonut"), {
           type: "doughnut",
-          data: { labels: ["Applicable", "Not Applicable"], datasets: [{ data: [applicable.length, notApplicable.length], backgroundColor: ["#22a855", "#e05538"], borderWidth: 0 }] },
-          options: { responsive: true, plugins: { legend: { labels: { color: textColor } } } }
+          data: { labels: ["Applicable", "Not applicable"], datasets: [{ data: [applicable.length, notApplicable.length], backgroundColor: [dark ? "#3fb950" : "#15803d", dark ? "#2c3846" : "#d5d9e2"], borderWidth: 0 }] },
+          options: { responsive: true, cutout: "68%", plugins: { legend: { position: "bottom", labels: { color: textColor, usePointStyle: true, pointStyle: "circle", boxWidth: 8 } } } }
         }));
 
         // Horizontal bar
         const sorted = [...applicable].sort((a, b) => b.confidence - a.confidence).slice(0, 15);
         riskCharts.push(new Chart(document.getElementById("chartBar"), {
           type: "bar",
-          data: { labels: sorted.map(r => r.code), datasets: [{ label: "Confidence", data: sorted.map(r => Math.round(r.confidence * 100)), backgroundColor: "rgba(10,122,138,0.7)", borderRadius: 4 }] },
+          data: { labels: sorted.map(r => r.code), datasets: [{ label: "Confidence", data: sorted.map(r => Math.round(r.confidence * 100)), backgroundColor: dark ? "rgba(76,201,214,0.75)" : "rgba(11,100,119,0.8)", borderRadius: 4 }] },
           options: { indexAxis: "y", responsive: true, scales: { x: { max: 100, ticks: { color: textColor }, grid: { color: gridColor } }, y: { ticks: { color: textColor, font: { size: 10 } }, grid: { display: false } } }, plugins: { legend: { display: false } } }
         }));
 
@@ -121,8 +115,8 @@
         riskCharts.push(new Chart(document.getElementById("chartHeatmap"), {
           type: "bar",
           data: { labels: dimLabels, datasets: [
-            { label: "Pass", data: passCount, backgroundColor: "rgba(34,168,85,0.7)", borderRadius: 4 },
-            { label: "Fail", data: failCount, backgroundColor: "rgba(224,85,56,0.7)", borderRadius: 4 }
+            { label: "Pass", data: passCount, backgroundColor: dark ? "rgba(63,185,80,0.75)" : "rgba(21,128,61,0.8)", borderRadius: 4 },
+            { label: "Fail", data: failCount, backgroundColor: dark ? "rgba(152,162,179,0.55)" : "rgba(208,213,221,0.9)", borderRadius: 4 }
           ] },
           options: { responsive: true, scales: { x: { ticks: { color: textColor }, grid: { display: false } }, y: { ticks: { color: textColor }, grid: { color: gridColor } } }, plugins: { legend: { labels: { color: textColor } } } }
         }));

@@ -11,170 +11,143 @@
     <link rel="stylesheet" href="shared.css" />
   </head>
   <body>
-    <main class="wrap atlas-workspace">
-      <section class="hero">
-        <div class="hero-copy">
-          <div class="hero-title-row">
-            <div class="hero-icon" aria-hidden="true"></div>
-            <h1>Identify applicable regulations with confidence.</h1>
-            <button class="theme-toggle" id="themeToggle" type="button" title="Toggle dark mode"></button>
-          </div>
-          <p class="sub">LexScope Atlas helps legal and compliance teams quickly triage regulatory applicability across jurisdictions and time.</p>
-          <div class="hero-actions">
-            <button class="primary hero-run" type="button" data-action="hero-evaluate"><span class="btn-icon">▶</span> Run Applicability Check</button>
-            <a class="hero-link" href="#workflow">See how it works <span aria-hidden="true">→</span></a>
-          </div>
+    <main class="wrap">
+      <section class="page-hero">
+        <div class="eyebrow">Regulatory applicability</div>
+        <h1>Know which regulations apply before you ask.</h1>
+        <p class="sub">LexScope Atlas checks versioned rules across jurisdictions, markets and dates, so legal and compliance teams can triage obligations with confidence.</p>
+        <div class="hero-actions">
+          <button class="primary" type="button" data-action="hero-evaluate"><span class="btn-icon">▶</span> Run applicability check</button>
+          <a class="hero-link" href="#workflow">Review company profile <span aria-hidden="true">→</span></a>
         </div>
-        <div class="hero-map" aria-hidden="true">
-          <div class="orbit orbit-one"></div>
-          <div class="orbit orbit-two"></div>
-          <div class="map-globe">
-            <span class="pin pin-us"></span>
-            <span class="pin pin-eu"></span>
-            <span class="pin pin-apac"></span>
-          </div>
+        <div class="hero-facts">
+          <span class="hero-fact">Version-aware rules</span>
+          <span class="hero-fact">Time-travel dates</span>
+          <span class="hero-fact">Local-only data</span>
+          <span class="hero-fact">Source-linked results</span>
         </div>
       </section>
 
-      <section class="app-grid" id="workflow">
-        <div class="workflow-main">
-          <article class="workflow-card">
-            <div class="step-heading">
-              <span class="step-number">1</span>
-              <h2>Company Profile</h2>
-            </div>
-            <div class="profile-bar compact-profile">
-              <select id="profileSelect"><option value="">-- Saved Profiles --</option></select>
-              <button class="subtle icon-button" id="loadProfileBtn" type="button" title="Load saved profile">Load</button>
-              <button class="subtle icon-button" id="saveProfileBtn" type="button" title="Save current profile">Save</button>
-              <button class="subtle icon-button" id="deleteProfileBtn" type="button" title="Delete saved profile">Delete</button>
-            </div>
-            <div class="form-grid step-grid">
-              <div>
-                <label for="jurisdiction">Home Jurisdiction</label>
-                <select id="jurisdiction"></select>
-              </div>
-              <div>
-                <label for="industry">Industry</label>
-                <select id="industry"></select>
-              </div>
-              <div>
-                <label for="company_size">Company Size</label>
-                <select id="company_size"></select>
-              </div>
-              <div>
-                <label for="product_type">Product Type</label>
-                <select id="product_type"></select>
-              </div>
-            </div>
-          </article>
+      <section class="workspace" id="workflow">
+        <div class="workspace-head">
+          <div>
+            <h2>Company profile</h2>
+            <p class="hint">Set the facts that drive applicability. Results refresh when you run a check.</p>
+          </div>
+          <div class="profile-bar">
+            <select id="profileSelect" aria-label="Saved profiles"><option value="">Saved profiles</option></select>
+            <button class="subtle icon-button" id="loadProfileBtn" type="button" title="Load saved profile">Load</button>
+            <button class="subtle icon-button" id="saveProfileBtn" type="button" title="Save current profile">Save</button>
+            <button class="subtle icon-button" id="deleteProfileBtn" type="button" title="Delete saved profile">Delete</button>
+          </div>
+        </div>
 
-          <article class="workflow-card">
-            <div class="step-heading">
-              <span class="step-number">2</span>
-              <h2>Markets Served</h2>
-            </div>
-            <label for="markets">Select all active markets</label>
-            <select id="markets" multiple></select>
-            <div class="hint">Cmd/Ctrl + click for multiple markets.</div>
-          </article>
-
-          <article class="workflow-card">
-            <div class="step-heading">
-              <span class="step-number">3</span>
-              <h2>As-of Date</h2>
-            </div>
-            <label for="as_of_date">Effective rule date</label>
-            <input id="as_of_date" type="date" />
-            <div class="hint">Time-travel evaluation uses active versions for this date.</div>
-          </article>
-
-          <article class="workflow-card">
-            <div class="step-heading">
-              <span class="step-number">4</span>
-              <h2>Financial Thresholds</h2>
-            </div>
-            <div class="form-grid threshold-grid">
-              <div>
-                <label for="annual_revenue_usd">Revenue</label>
-                <input id="annual_revenue_usd" type="number" min="0" step="1000" placeholder="USD" />
-                <div class="currency-hint" id="revenueHint"></div>
-              </div>
-              <div>
-                <label for="annual_turnover_usd">Turnover</label>
-                <input id="annual_turnover_usd" type="number" min="0" step="1000" placeholder="USD" />
-                <div class="currency-hint" id="turnoverHint"></div>
-              </div>
-              <div>
-                <label for="monthly_active_users">Monthly Active Users</label>
-                <input id="monthly_active_users" type="number" min="0" step="1" placeholder="e.g. 1000000" />
-              </div>
-            </div>
-          </article>
-
-          <article class="workflow-card">
-            <div class="step-heading">
-              <span class="step-number">5</span>
-              <h2>Entity Details</h2>
-            </div>
-            <label for="entity_type">Entity Type</label>
+        <div class="form-grid company-grid">
+          <div>
+            <label for="jurisdiction">Home jurisdiction</label>
+            <select id="jurisdiction"></select>
+          </div>
+          <div>
+            <label for="industry">Industry</label>
+            <select id="industry"></select>
+          </div>
+          <div>
+            <label for="company_size">Company size</label>
+            <select id="company_size"></select>
+          </div>
+          <div>
+            <label for="product_type">Product type</label>
+            <select id="product_type"></select>
+          </div>
+          <div>
+            <label for="entity_type">Entity type</label>
             <select id="entity_type"></select>
-            <div class="hint">Jurisdiction of incorporation and public/private status tune entity-specific rules.</div>
-          </article>
-
-          <div class="actions command-row">
-            <button class="primary" id="runBtn" type="button"><span class="btn-icon">▶</span> Evaluate</button>
-            <button class="subtle" id="compareBtn" type="button">Compare</button>
-            <button class="subtle" id="shareBtn" type="button">Share</button>
-            <button class="subtle" id="resetBtn" type="button">Reset</button>
           </div>
         </div>
 
-        <aside class="utility-rail">
-          <article class="utility-card admin-hidden" id="adminPanel">
-            <div class="utility-title-row">
-              <h2>Admin Import</h2>
-              <span>Local</span>
-            </div>
-            <p class="hint">Import regulatory lists or custom rules. Files never leave your browser.</p>
-            <div class="form-grid rail-form">
-              <div>
-                <label for="import_format">Format</label>
-                <select id="import_format">
-                  <option value="json">JSON</option>
-                  <option value="csv">CSV</option>
-                </select>
-              </div>
-              <div>
-                <label for="import_file">File</label>
-                <input id="import_file" type="file" />
-              </div>
-              <div>
-                <label for="import_data">Paste Data</label>
-                <textarea id="import_data" placeholder="Paste JSON array/{items:[...]} or CSV rows"></textarea>
-              </div>
-            </div>
-            <div class="actions rail-actions">
-              <button class="primary" id="importBtn" type="button">Import</button>
-              <button class="subtle" id="clearImportBtn" type="button">Clear</button>
-            </div>
-            <div class="status" id="importStatus"></div>
-          </article>
+        <div class="markets-field">
+          <div class="field-label-row">
+            <label for="markets" style="margin-bottom:0">Markets served</label>
+            <span class="field-count" id="marketCount"></span>
+          </div>
+          <div class="market-chips" id="marketChips" role="group" aria-label="Markets served"></div>
+          <select id="markets" multiple class="sr-only" tabindex="-1" aria-hidden="true"></select>
+          <div class="hint">Pick every market you serve. The home jurisdiction is always included.</div>
+        </div>
 
-          <article class="utility-card trust-card">
-            <h2>Why trust LexScope Atlas</h2>
-            <ul>
-              <li><strong>Version-aware rules</strong><span>Always shows the rule version in effect.</span></li>
-              <li><strong>Time-travel checks</strong><span>Evaluate regulations as they existed on any date.</span></li>
-              <li><strong>Local browser imports</strong><span>Your uploaded files stay on your device.</span></li>
-            </ul>
-          </article>
-          <article class="utility-card disclaimer-card">
-            <strong>No legal advice.</strong>
-            <span>Scope triage only.</span>
-          </article>
-        </aside>
+        <div class="form-grid finance-grid">
+          <div>
+            <label for="as_of_date">As-of date</label>
+            <input id="as_of_date" type="date" />
+          </div>
+          <div>
+            <label for="annual_revenue_usd">Annual revenue (USD)</label>
+            <input id="annual_revenue_usd" type="number" min="0" step="1000" placeholder="e.g. 25000000" />
+            <div class="currency-hint" id="revenueHint"></div>
+          </div>
+          <div>
+            <label for="annual_turnover_usd">Annual turnover (USD)</label>
+            <input id="annual_turnover_usd" type="number" min="0" step="1000" placeholder="e.g. 25000000" />
+            <div class="currency-hint" id="turnoverHint"></div>
+          </div>
+          <div>
+            <label for="monthly_active_users">Monthly active users</label>
+            <input id="monthly_active_users" type="number" min="0" step="1" placeholder="e.g. 1000000" />
+          </div>
+        </div>
+
+        <div class="actions command-row">
+          <button class="primary" id="runBtn" type="button"><span class="btn-icon">▶</span> Evaluate</button>
+          <button class="subtle" id="compareBtn" type="button">Compare</button>
+          <button class="subtle" id="shareBtn" type="button">Share</button>
+          <button class="subtle" id="resetBtn" type="button">Reset</button>
+        </div>
       </section>
+
+      <section class="info-grid">
+        <article class="utility-card trust-card">
+          <h2>Why trust LexScope Atlas</h2>
+          <ul>
+            <li><strong>Version-aware rules</strong><span>Always shows the rule version in effect.</span></li>
+            <li><strong>Time-travel checks</strong><span>Evaluate regulations as they existed on any date.</span></li>
+            <li><strong>Local browser imports</strong><span>Your uploaded files stay on your device.</span></li>
+          </ul>
+        </article>
+        <article class="utility-card disclaimer-card">
+          <strong>No legal advice.</strong>
+          <span>Scope triage only. Confirm obligations with counsel before you act.</span>
+        </article>
+      </section>
+
+      <article class="utility-card admin-card admin-hidden" id="adminPanel">
+        <div class="utility-title-row">
+          <h2>Admin import</h2>
+          <span>Local</span>
+        </div>
+        <p class="hint">Import regulatory lists or custom rules. Files never leave your browser.</p>
+        <div class="form-grid rail-form">
+          <div>
+            <label for="import_format">Format</label>
+            <select id="import_format">
+              <option value="json">JSON</option>
+              <option value="csv">CSV</option>
+            </select>
+          </div>
+          <div>
+            <label for="import_file">File</label>
+            <input id="import_file" type="file" />
+          </div>
+          <div>
+            <label for="import_data">Paste data</label>
+            <textarea id="import_data" placeholder="Paste JSON array/{items:[...]} or CSV rows"></textarea>
+          </div>
+        </div>
+        <div class="actions rail-actions">
+          <button class="primary" id="importBtn" type="button">Import</button>
+          <button class="subtle" id="clearImportBtn" type="button">Clear</button>
+        </div>
+        <div class="status" id="importStatus"></div>
+      </article>
 
       <section id="results" class="results"></section>
       <div id="printableReport"></div>
@@ -248,7 +221,7 @@
           }
         } finally {
           btn.classList.remove("loading");
-          btn.innerHTML = "&#9889; Summarize";
+          btn.textContent = "Summarize";
         }
       };
 
@@ -298,6 +271,7 @@
             }
           }
         }
+        renderMarketChips();
       }
 
       function updateCurrencyHints() {
@@ -400,6 +374,34 @@
         return Array.from(el.selectedOptions).map((x) => x.value);
       }
 
+      function updateMarketCount() {
+        const select = document.getElementById("markets");
+        const count = select ? select.selectedOptions.length : 0;
+        const label = document.getElementById("marketCount");
+        if (label) label.textContent = count ? `${count} selected` : "None selected";
+      }
+
+      function renderMarketChips() {
+        const select = document.getElementById("markets");
+        const container = document.getElementById("marketChips");
+        if (!select || !container) return;
+        const selected = new Set(selectedValues(select));
+        container.innerHTML = "";
+        for (const opt of select.options) {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "market-chip" + (selected.has(opt.value) ? " selected" : "");
+          chip.setAttribute("aria-pressed", selected.has(opt.value) ? "true" : "false");
+          chip.textContent = opt.textContent;
+          chip.addEventListener("click", () => {
+            opt.selected = !opt.selected;
+            renderMarketChips();
+          });
+          container.appendChild(chip);
+        }
+        updateMarketCount();
+      }
+
       function readProfile() {
         return {
           jurisdiction: document.getElementById("jurisdiction").value,
@@ -472,7 +474,10 @@
           <article class="reg ${cls}">
             <div class="reg-header">
               <div class="name">${escapeHtml(r.name)}</div>
-              <span class="authority-badge">${escapeHtml(r.authority)}</span>
+              <div class="reg-badges">
+                <span class="status-pill ${cls}">${type === "ok" ? "Applies" : "Does not apply"}</span>
+                <span class="authority-badge">${escapeHtml(r.authority)}</span>
+              </div>
             </div>
             <div class="meta">v${escapeHtml(r.version)} \u00B7 Effective ${escapeHtml(r.effective_from)}${r.repealed_on ? ` \u00B7 Repealed ${escapeHtml(r.repealed_on)}` : ""}${r.notes ? ` \u00B7 ${escapeHtml(r.notes)}` : ""}</div>
             <div class="provenance-row">${verificationHtml}${citationHtml}</div>
@@ -487,8 +492,10 @@
             <div class="reg-details" id="${escapeHtml(uid)}">${detailHtml}${openTextHtml}${defeatsHtml}${exceptionsHtml}</div>
             ${timelineHtml}
             ${relatedHtml}
-            ${safeUrl(r.source_url) ? `<a class="source-link" href="${escapeHtml(safeUrl(r.source_url))}" target="_blank" rel="noreferrer">\u2197 Source</a>` : ""}
-            <button class="summarize-btn" data-code="${escapeHtml(r.code)}" data-name="${escapeHtml(r.name)}" type="button">&#9889; Summarize</button>
+            <div class="reg-actions">
+              ${safeUrl(r.source_url) ? `<a class="source-link" href="${escapeHtml(safeUrl(r.source_url))}" target="_blank" rel="noreferrer">\u2197 Source</a>` : ""}
+              <button class="summarize-btn" data-code="${escapeHtml(r.code)}" data-name="${escapeHtml(r.name)}" type="button">Summarize</button>
+            </div>
             <div class="summary-slot" id="summary_${escapeHtml(r.code)}"></div>
           </article>
         `;
@@ -544,23 +551,22 @@
 
         document.getElementById("results").innerHTML = `
           <section class="card summary">
-            <h2>Evaluation Summary</h2>
-            <div class="meta" style="margin-top:4px">As of ${profile.as_of_date}</div>
+            <div class="summary-head">
+              <h2>Evaluation summary</h2>
+              <div class="meta" style="margin-top:0">As of ${profile.as_of_date}</div>
+            </div>
             <div class="summary-metrics">
               <div class="metric-card">
-                <div class="metric-icon">📋</div>
                 <div class="metric-number brand">${results.length}</div>
                 <div class="metric-label">Evaluated</div>
               </div>
               <div class="metric-card">
-                <div class="metric-icon">✅</div>
                 <div class="metric-number green">${applicable.length}</div>
                 <div class="metric-label">Applicable</div>
               </div>
               <div class="metric-card">
-                <div class="metric-icon">⛔</div>
                 <div class="metric-number red">${notApplicable.length}</div>
-                <div class="metric-label">Not Applicable</div>
+                <div class="metric-label">Not applicable</div>
               </div>
             </div>
             <div class="export-bar">
@@ -617,7 +623,7 @@
 
       // ── Catalog ──
       // ── Evaluate ──
-      async function evaluate() {
+      async function evaluate(options = {}) {
         const btn = document.getElementById("runBtn");
         btn.classList.add("loading");
         btn.querySelector(".btn-icon").textContent = "\u27F3";
@@ -646,7 +652,9 @@
 
         btn.classList.remove("loading");
         btn.querySelector(".btn-icon").textContent = "\u25B6";
-        document.getElementById("results").scrollIntoView({ behavior: "smooth", block: "start" });
+        if (options.scroll !== false) {
+          document.getElementById("results").scrollIntoView({ behavior: "smooth", block: "start" });
+        }
       }
 
       // ── Import/Export ──
@@ -755,7 +763,7 @@
       function refreshProfileDropdown() {
         const sel = document.getElementById("profileSelect");
         const profiles = getSavedProfiles();
-        sel.innerHTML = '<option value="">-- Saved Profiles --</option>';
+        sel.innerHTML = '<option value="">Saved profiles</option>';
         for (const name of Object.keys(profiles)) {
           const o = document.createElement("option");
           o.value = name;
@@ -797,6 +805,7 @@
         document.getElementById("monthly_active_users").value = p.monthly_active_users ?? "";
         const marketsEl = document.getElementById("markets");
         Array.from(marketsEl.options).forEach(o => { o.selected = (p.markets || []).includes(o.value); });
+        renderMarketChips();
       }
 
       function deleteProfile() {
@@ -819,15 +828,13 @@
           }
           comparisonBaseline = { profile: { ...lastProfile }, results: [...lastResults] };
           btn.textContent = "Run Comparison";
-          btn.style.background = "var(--brand)";
-          btn.style.color = "#fff";
+          btn.classList.add("compare-armed");
         } else {
           await evaluate();
           renderComparison(comparisonBaseline, { profile: lastProfile, results: lastResults });
           comparisonBaseline = null;
           btn.textContent = "Compare";
-          btn.style.background = "";
-          btn.style.color = "";
+          btn.classList.remove("compare-armed");
         }
       }
 
@@ -835,8 +842,7 @@
         comparisonBaseline = null;
         const btn = document.getElementById("compareBtn");
         btn.textContent = "Compare";
-        btn.style.background = "";
-        btn.style.color = "";
+        btn.classList.remove("compare-armed");
         const diffEl = document.getElementById("comparisonDiff");
         if (diffEl) diffEl.remove();
       }
@@ -910,6 +916,7 @@
         fillSelect("product_type", OPTIONS.product_types, ["AI_SAAS"]);
         fillSelect("entity_type", OPTIONS.entity_types, ["PRIVATE_COMPANY"]);
         fillSelect("markets", OPTIONS.jurisdictions, ["EU", "UK", "US"]);
+        renderMarketChips();
         document.getElementById("as_of_date").value = TODAY;
         document.getElementById("annual_revenue_usd").value = "";
         document.getElementById("annual_turnover_usd").value = "";
@@ -940,7 +947,7 @@
           if (shared.jurisdiction) applyProfileToForm(shared);
         }
 
-        await evaluate();
+        await evaluate({ scroll: false });
       }
 
       // ── Event Listeners ──

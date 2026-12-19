@@ -12,13 +12,10 @@
   </head>
   <body>
     <main class="wrap">
-      <section class="hero">
-        <div class="hero-title-row">
-          <div class="hero-icon"></div>
-          <h1>LexScope Atlas</h1>
-          <button class="theme-toggle" id="themeToggle" type="button" title="Toggle dark mode"></button>
-        </div>
-        <p class="sub">Jurisdiction Comparison &mdash; Side-by-side regulatory applicability across jurisdictions.</p>
+      <section class="page-head">
+        <div class="eyebrow">Workspace</div>
+        <h1>Compare jurisdictions</h1>
+        <p class="sub">See which regulations apply in two markets side by side, using your last company profile.</p>
       </section>
 
       <div class="page-card">
@@ -98,7 +95,7 @@
         return results;
       }
 
-      document.getElementById("compareBtn").addEventListener("click", async () => {
+      async function runCompare() {
         const codeA = jurA.value;
         const codeB = jurB.value;
         if (codeA === codeB) {
@@ -179,7 +176,10 @@
           btn.classList.remove("loading");
           btn.textContent = "Compare";
         }
-      });
+      }
+
+      document.getElementById("compareBtn").addEventListener("click", runCompare);
+      runCompare();
     </script>
   </body>
 </html>
