@@ -67,12 +67,12 @@
 
         <div class="markets-field">
           <div class="field-label-row">
-            <label for="markets" style="margin-bottom:0">Markets served</label>
-            <span class="field-count" id="marketCount"></span>
+            <span class="field-label" id="marketsLabel">Markets served</span>
+            <span class="field-count" id="marketCount" aria-live="polite"></span>
           </div>
-          <div class="market-chips" id="marketChips" role="group" aria-label="Markets served"></div>
-          <select id="markets" multiple class="sr-only" tabindex="-1" aria-hidden="true"></select>
-          <div class="hint">Pick every market you serve. The home jurisdiction is always included.</div>
+          <div class="market-chips" id="marketChips" role="group" aria-labelledby="marketsLabel" aria-describedby="marketsHint"></div>
+          <select id="markets" multiple hidden tabindex="-1" aria-hidden="true"></select>
+          <div class="hint" id="marketsHint">Pick every market you serve. The home jurisdiction is always included.</div>
         </div>
 
         <div class="form-grid finance-grid">
@@ -422,7 +422,7 @@
         if (!reg.versions || reg.versions.length < 2) return "";
         const timeline = buildTimeline(reg, asOfDate);
         const uid = `tl_${reg.code}`;
-        let html = `<button class="timeline-toggle" data-toggle-target="${escapeHtml(uid)}" data-open-label="Hide timeline \u25B4" data-closed-label="Show timeline \u25BE" type="button">Show timeline \u25BE</button>`;
+        let html = `<button class="timeline-toggle" data-toggle-target="${escapeHtml(uid)}" data-open-label="Hide timeline \u25B4" data-closed-label="Show timeline \u25BE" aria-expanded="false" aria-controls="${escapeHtml(uid)}" type="button">Show timeline \u25BE</button>`;
         html += `<div class="timeline-wrap" id="${escapeHtml(uid)}"><div class="timeline-bar">`;
         timeline.forEach((v, i) => {
           const cls = v.isActive ? "active" : (v.status === "REPEALED" ? "repealed" : "");
@@ -488,7 +488,7 @@
               ${confPct}%
             </div>
             <div class="dim-checks">${checksHtml}</div>
-            <button class="reg-toggle" data-toggle-target="${escapeHtml(uid)}" data-open-label="Hide details \u25B4" data-closed-label="Show details \u25BE" type="button">Show details \u25BE</button>
+            <button class="reg-toggle" data-toggle-target="${escapeHtml(uid)}" data-open-label="Hide details \u25B4" data-closed-label="Show details \u25BE" aria-expanded="false" aria-controls="${escapeHtml(uid)}" type="button">Show details \u25BE</button>
             <div class="reg-details" id="${escapeHtml(uid)}">${detailHtml}${openTextHtml}${defeatsHtml}${exceptionsHtml}</div>
             ${timelineHtml}
             ${relatedHtml}
@@ -508,6 +508,7 @@
             if (!target) return;
             const isOpen = target.classList.toggle("open");
             btn.textContent = isOpen ? btn.dataset.openLabel : btn.dataset.closedLabel;
+            btn.setAttribute("aria-expanded", String(isOpen));
           });
         });
         root.querySelectorAll(".summarize-btn").forEach((btn) => {
@@ -525,7 +526,7 @@
         let relatedTabBtn = "";
         let relatedTabPanel = "";
         if (hasRelated) {
-          relatedTabBtn = `<button class="tab-btn" data-tab="related" type="button">Related Regulations (${graph.edges.length})</button>`;
+          relatedTabBtn = `<button class="tab-btn" id="tab-related" data-tab="related" type="button" role="tab" aria-selected="false" aria-controls="panel-related" tabindex="-1">Related Regulations (${graph.edges.length})</button>`;
           let relHtml = "";
           const byFrom = {};
           for (const e of graph.edges) {
@@ -546,7 +547,7 @@
             }
             relHtml += `</div></div>`;
           }
-          relatedTabPanel = `<div class="tab-panel hidden" data-panel="related"><div class="reg-list">${relHtml}</div></div>`;
+          relatedTabPanel = `<div class="tab-panel hidden" data-panel="related" id="panel-related" role="tabpanel" aria-labelledby="tab-related"><div class="reg-list">${relHtml}</div></div>`;
         }
 
         document.getElementById("results").innerHTML = `
@@ -576,33 +577,57 @@
             </div>
           </section>
           <section class="card">
-            <div class="tabs">
-              <button class="tab-btn active" data-tab="relevant" type="button">Relevant Regulations (${applicable.length})</button>
-              <button class="tab-btn" data-tab="not_applicable" type="button">Not Applicable (${notApplicable.length})</button>
+            <div class="tabs" role="tablist" aria-label="Evaluation results">
+              <button class="tab-btn active" id="tab-relevant" data-tab="relevant" type="button" role="tab" aria-selected="true" aria-controls="panel-relevant" tabindex="0">Relevant Regulations (${applicable.length})</button>
+              <button class="tab-btn" id="tab-not_applicable" data-tab="not_applicable" type="button" role="tab" aria-selected="false" aria-controls="panel-not_applicable" tabindex="-1">Not Applicable (${notApplicable.length})</button>
               ${relatedTabBtn}
-              <button class="tab-btn" data-tab="news" type="button">Regulatory News</button>
+              <button class="tab-btn" id="tab-news" data-tab="news" type="button" role="tab" aria-selected="false" aria-controls="panel-news" tabindex="-1">Regulatory News</button>
             </div>
-            <div class="tab-panel" data-panel="relevant">
+            <div class="tab-panel" data-panel="relevant" id="panel-relevant" role="tabpanel" aria-labelledby="tab-relevant">
               <div class="reg-list">${applicable.length ? applicable.map((r) => renderRegCard(r, "ok", catalogMap.get(r.code))).join("") : `<div class="hint">No relevant regulations for this profile.</div>`}</div>
             </div>
-            <div class="tab-panel hidden" data-panel="not_applicable">
+            <div class="tab-panel hidden" data-panel="not_applicable" id="panel-not_applicable" role="tabpanel" aria-labelledby="tab-not_applicable">
               <div class="reg-list">${notApplicable.length ? notApplicable.map((r) => renderRegCard(r, "no", catalogMap.get(r.code))).join("") : `<div class="hint">No non-applicable regulations.</div>`}</div>
             </div>
             ${relatedTabPanel}
-            <div class="tab-panel hidden" data-panel="news"><div class="hint" style="text-align:center;padding:20px">Click to load news...</div></div>
+            <div class="tab-panel hidden" data-panel="news" id="panel-news" role="tabpanel" aria-labelledby="tab-news"><div class="hint" style="text-align:center;padding:20px">Click to load news...</div></div>
           </section>
         `;
 
         const root = document.getElementById("results");
-        const buttons = root.querySelectorAll(".tab-btn");
-        const panels = root.querySelectorAll(".tab-panel");
-        buttons.forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const tab = btn.getAttribute("data-tab");
-            buttons.forEach((b) => b.classList.toggle("active", b === btn));
-            panels.forEach((panel) => {
-              panel.classList.toggle("hidden", panel.getAttribute("data-panel") !== tab);
-            });
+        const buttons = Array.from(root.querySelectorAll(".tab-btn"));
+        const panels = Array.from(root.querySelectorAll(".tab-panel"));
+        let newsLoaded = false;
+
+        function activateTab(tab) {
+          buttons.forEach((b) => {
+            const isActive = b.getAttribute("data-tab") === tab;
+            b.classList.toggle("active", isActive);
+            b.setAttribute("aria-selected", String(isActive));
+            b.setAttribute("tabindex", isActive ? "0" : "-1");
+          });
+          panels.forEach((panel) => {
+            panel.classList.toggle("hidden", panel.getAttribute("data-panel") !== tab);
+          });
+          if (tab === "news" && !newsLoaded) {
+            newsLoaded = true;
+            loadNewsFeed(results);
+          }
+        }
+
+        buttons.forEach((btn, idx) => {
+          btn.addEventListener("click", () => activateTab(btn.getAttribute("data-tab")));
+          btn.addEventListener("keydown", (event) => {
+            let next = null;
+            if (event.key === "ArrowRight") next = (idx + 1) % buttons.length;
+            else if (event.key === "ArrowLeft") next = (idx - 1 + buttons.length) % buttons.length;
+            else if (event.key === "Home") next = 0;
+            else if (event.key === "End") next = buttons.length - 1;
+            if (next === null) return;
+            event.preventDefault();
+            const target = buttons[next];
+            target.focus();
+            activateTab(target.getAttribute("data-tab"));
           });
         });
 
@@ -610,15 +635,6 @@
         document.getElementById("exportCsvBtn").addEventListener("click", exportCSV);
         document.getElementById("exportPdfBtn").addEventListener("click", exportPDF);
         bindResultCardActions(root);
-
-        // Lazy-load news on tab click
-        let newsLoaded = false;
-        const newsBtn = root.querySelector('[data-tab="news"]');
-        if (newsBtn) {
-          newsBtn.addEventListener("click", () => {
-            if (!newsLoaded) { newsLoaded = true; loadNewsFeed(results); }
-          });
-        }
       }
 
       // ── Catalog ──

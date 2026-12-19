@@ -26,11 +26,11 @@
 
         <!-- AI Provider Selection -->
         <div style="margin-bottom:18px">
-          <label>AI Provider</label>
-          <div class="auth-modal-tabs provider-tabs">
-            <button type="button" class="active" data-provider="gemini">Gemini</button>
-            <button type="button" data-provider="openai">OpenAI (ChatGPT)</button>
-            <button type="button" data-provider="groq">Groq (Free)</button>
+          <label id="aiProviderLabel">AI Provider</label>
+          <div class="auth-modal-tabs provider-tabs" role="group" aria-labelledby="aiProviderLabel">
+            <button type="button" class="active" data-provider="gemini" aria-pressed="true">Gemini</button>
+            <button type="button" data-provider="openai" aria-pressed="false">OpenAI (ChatGPT)</button>
+            <button type="button" data-provider="groq" aria-pressed="false">Groq (Free)</button>
           </div>
           <input type="hidden" id="aiProvider" value="gemini" />
         </div>
@@ -72,11 +72,11 @@
         <div id="authState">
           <p style="color:var(--muted);font-size:0.88rem">Configure Supabase URL and Anon Key above, then sign in to enable cloud profile sync.</p>
           <div id="authForm" class="auth-panel">
-            <div class="auth-modal-tabs" style="margin-bottom:14px">
-              <button class="active" data-authtab="password" type="button">Email + Password</button>
-              <button data-authtab="magic" type="button">Magic Link</button>
+            <div class="auth-modal-tabs" style="margin-bottom:14px" role="tablist" aria-label="Sign-in method">
+              <button class="active" data-authtab="password" type="button" role="tab" id="authTabPassword" aria-selected="true" aria-controls="authPasswordPanel" tabindex="0">Email + Password</button>
+              <button data-authtab="magic" type="button" role="tab" id="authTabMagic" aria-selected="false" aria-controls="authMagicPanel" tabindex="-1">Magic Link</button>
             </div>
-            <div id="authPasswordPanel">
+            <div id="authPasswordPanel" role="tabpanel" aria-labelledby="authTabPassword">
               <label for="authEmail">Email</label>
               <input type="email" id="authEmail" placeholder="you@example.com" />
               <label for="authPassword">Password</label>
@@ -84,7 +84,7 @@
               <button class="primary" id="authSigninBtn" type="button">Sign In</button>
               <button class="subtle" id="authSignupBtn" type="button">Sign Up</button>
             </div>
-            <div id="authMagicPanel" style="display:none">
+            <div id="authMagicPanel" role="tabpanel" aria-labelledby="authTabMagic" style="display:none">
               <label for="authMagicEmail">Email</label>
               <input type="email" id="authMagicEmail" placeholder="you@example.com" />
               <button class="primary" id="authMagicSendBtn" type="button">Send Magic Link</button>
@@ -132,10 +132,15 @@
       const savedProvider = keys.aiProvider || "gemini";
       document.getElementById("aiProvider").value = savedProvider;
       document.querySelectorAll("[data-provider]").forEach(btn => {
-        btn.classList.toggle("active", btn.dataset.provider === savedProvider);
+        const isSaved = btn.dataset.provider === savedProvider;
+        btn.classList.toggle("active", isSaved);
+        btn.setAttribute("aria-pressed", String(isSaved));
         btn.addEventListener("click", () => {
-          document.querySelectorAll("[data-provider]").forEach(b => b.classList.remove("active"));
-          btn.classList.add("active");
+          document.querySelectorAll("[data-provider]").forEach(b => {
+            const isActive = b === btn;
+            b.classList.toggle("active", isActive);
+            b.setAttribute("aria-pressed", String(isActive));
+          });
           document.getElementById("aiProvider").value = btn.dataset.provider;
         });
       });
@@ -157,11 +162,30 @@
       });
 
       // ── Auth tab toggle ──
-      document.querySelectorAll("[data-authtab]").forEach(btn => {
-        btn.addEventListener("click", () => {
-          document.querySelectorAll("[data-authtab]").forEach(b => b.classList.toggle("active", b === btn));
-          document.getElementById("authPasswordPanel").style.display = btn.dataset.authtab === "password" ? "" : "none";
-          document.getElementById("authMagicPanel").style.display = btn.dataset.authtab === "magic" ? "" : "none";
+      const authTabButtons = Array.from(document.querySelectorAll("[data-authtab]"));
+      function selectAuthTab(btn) {
+        authTabButtons.forEach(b => {
+          const isActive = b === btn;
+          b.classList.toggle("active", isActive);
+          b.setAttribute("aria-selected", String(isActive));
+          b.setAttribute("tabindex", isActive ? "0" : "-1");
+        });
+        document.getElementById("authPasswordPanel").style.display = btn.dataset.authtab === "password" ? "" : "none";
+        document.getElementById("authMagicPanel").style.display = btn.dataset.authtab === "magic" ? "" : "none";
+      }
+      authTabButtons.forEach((btn, idx) => {
+        btn.addEventListener("click", () => selectAuthTab(btn));
+        btn.addEventListener("keydown", (event) => {
+          let next = null;
+          if (event.key === "ArrowRight") next = (idx + 1) % authTabButtons.length;
+          else if (event.key === "ArrowLeft") next = (idx - 1 + authTabButtons.length) % authTabButtons.length;
+          else if (event.key === "Home") next = 0;
+          else if (event.key === "End") next = authTabButtons.length - 1;
+          if (next === null) return;
+          event.preventDefault();
+          const target = authTabButtons[next];
+          target.focus();
+          selectAuthTab(target);
         });
       });
 
