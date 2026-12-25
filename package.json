@@ -5,6 +5,7 @@
   "private": true,
   "scripts": {
     "test": "vitest run",
+    "test:py": "python3 -m unittest discover -s tests -p 'test_*.py'",
     "capture:social": "node scripts/capture-from-config.cjs --config capture-config.json",
     "capture:site": "node scripts/capture-from-config.cjs --config capture-config.json",
     "capture:install": "npx playwright install chromium"

@@ -39,6 +39,12 @@ Supported source entries:
 
 Each source should produce LexScope regulation schema (or CSV columns used by import template).
 
+## Tests
+```bash
+npm test                                            # JS engine/UI tests (vitest)
+python3 -m unittest discover -s tests -p 'test_*.py'  # Python backend + sync scripts
+```
+
 ## Key files
 - App UI + logic: `index.html`
 - Seed pack: `data/regulations.seed.json`

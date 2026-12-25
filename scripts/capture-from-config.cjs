@@ -399,7 +399,7 @@ function workflowContent(config, captures, mode) {
   lines.push("Run from project root:");
   lines.push("");
   lines.push("```bash");
-  lines.push(`node scripts/capture-from-config.js --config ${config._configFile}`);
+  lines.push(`node scripts/capture-from-config.cjs --config ${config._configFile}`);
   lines.push("```");
   lines.push("");
   lines.push("## Notes");
