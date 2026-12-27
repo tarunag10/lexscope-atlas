@@ -14,9 +14,9 @@
     <main class="wrap">
       <section class="hero">
         <div class="hero-title-row">
-          <div class="hero-icon"></div>
+          <div class="hero-icon" aria-hidden="true"></div>
           <h1>LexScope Atlas</h1>
-          <button class="theme-toggle" id="themeToggle" type="button" title="Toggle dark mode"></button>
+          <button class="theme-toggle" id="themeToggle" type="button" title="Toggle dark mode" aria-label="Toggle dark mode"></button>
         </div>
         <p class="sub">Compliance Checklist &mdash; AI-generated action items for each regulation.</p>
       </section>
@@ -40,7 +40,7 @@
         </div>
       </div>
 
-      <div class="toast" id="toast"></div>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
       <div class="footer-credit">Created by Tarun Agarwal</div>
     </main>
 
@@ -49,10 +49,11 @@
 
       initPage("checklist");
 
-      const results = getStoredResults();
+      const stored = getStoredResults();
+      const results = Array.isArray(stored) ? stored.filter((r) => r && typeof r === "object") : [];
       const profile = getStoredProfile();
 
-      if (!results || !results.length) {
+      if (!results.length) {
         document.getElementById("noResults").style.display = "";
       } else {
         document.getElementById("checklistControls").style.display = "";
@@ -118,8 +119,10 @@
         if (!code) return;
         const cacheKey = `lexscope_checklist_items_${code}`;
         const cached = sessionStorage.getItem(cacheKey);
-        if (cached) {
-          renderChecklist(code, JSON.parse(cached));
+        let items = null;
+        try { items = JSON.parse(cached); } catch { items = null; }
+        if (Array.isArray(items)) {
+          renderChecklist(code, items);
         } else {
           document.getElementById("checklistOutput").innerHTML = "";
         }
@@ -132,6 +135,7 @@
         const code = document.getElementById("regSelect").value;
         if (!code) return;
         const r = results.find(x => x.code === code);
+        if (!r) return;
         if (!r) return;
 
         const btn = document.getElementById("generateBtn");
@@ -150,10 +154,14 @@ Return ONLY a numbered list (1. 2. 3. etc.) of specific, actionable compliance t
 
         try {
           const text = await callAI(prompt);
-          // Parse numbered list
-          const items = text.split("\n")
-            .map(l => l.replace(/^\d+[\.\)]\s*/, "").trim())
+          // Parse numbered list; tolerate bullets or plain lines
+          const items = String(text || "").split("\n")
+            .map(l => l.replace(/^\s*(?:\d+[\.\)]|[-*•])\s*/, "").trim())
             .filter(l => l.length > 5);
+          if (!items.length) {
+            document.getElementById("checklistOutput").innerHTML = `<div class="checklist-empty">The AI response did not contain a usable checklist. Try again or choose another regulation.</div>`;
+            return;
+          }
           sessionStorage.setItem(`lexscope_checklist_items_${code}`, JSON.stringify(items));
           renderChecklist(code, items);
         } catch (err) {

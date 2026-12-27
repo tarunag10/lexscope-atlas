@@ -15,9 +15,9 @@
     <main class="wrap">
       <section class="hero">
         <div class="hero-title-row">
-          <div class="hero-icon"></div>
+          <div class="hero-icon" aria-hidden="true"></div>
           <h1>LexScope Atlas</h1>
-          <button class="theme-toggle" id="themeToggle" type="button" title="Toggle dark mode"></button>
+          <button class="theme-toggle" id="themeToggle" type="button" title="Toggle dark mode" aria-label="Toggle dark mode"></button>
         </div>
         <p class="sub">Risk Dashboard &mdash; Visual breakdown of your latest regulatory evaluation.</p>
       </section>
@@ -28,12 +28,12 @@
         </div>
       </div>
 
-      <div class="toast" id="toast"></div>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
       <div class="footer-credit">Created by Tarun Agarwal</div>
     </main>
 
     <script type="module">
-      import { initPage, isDarkMode, getStoredResults, getStoredProfile, toggleTheme } from "./shared.js";
+      import { initPage, isDarkMode, getStoredResults, getStoredProfile, escapeHtml } from "./shared.js";
 
       initPage("dashboard");
 
@@ -45,14 +45,16 @@
       }
 
       function renderDashboard() {
+        if (typeof Chart === "undefined") return;
         const results = getStoredResults();
         const profile = getStoredProfile();
-        if (!results || !results.length) return;
+        if (!Array.isArray(results) || !results.length) return;
+        const list = results.filter((r) => r && typeof r === "object");
 
         destroyRiskCharts();
 
-        const applicable = results.filter(r => r.applicable);
-        const notApplicable = results.filter(r => !r.applicable);
+        const applicable = list.filter(r => r.applicable);
+        const notApplicable = list.filter(r => !r.applicable);
         const dark = isDarkMode();
         const textColor = dark ? "#e6edf3" : "#13223a";
         const gridColor = dark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)";
@@ -61,11 +63,11 @@
         container.innerHTML = `
           <div class="page-card">
             <h2>Evaluation Overview</h2>
-            <div class="meta" style="margin-bottom:12px">${profile ? `As of ${profile.as_of_date} &middot; ${profile.jurisdiction} &middot; ${profile.industry}` : ""}</div>
+            <div class="meta" style="margin-bottom:12px">${profile ? `As of ${escapeHtml(profile.as_of_date)} &middot; ${escapeHtml(profile.jurisdiction)} &middot; ${escapeHtml(profile.industry)}` : ""}</div>
             <div class="summary-metrics">
               <div class="metric-card">
                 <div class="metric-icon">📋</div>
-                <div class="metric-number brand">${results.length}</div>
+                <div class="metric-number brand">${list.length}</div>
                 <div class="metric-label">Evaluated</div>
               </div>
               <div class="metric-card">
@@ -110,12 +112,13 @@
         const dimLabels = ["Jurisdiction", "Industry", "Size", "Product", "Entity"];
         const passCount = dims.map(() => 0);
         const failCount = dims.map(() => 0);
-        for (const r of results) {
-          if (!r.dimension_explainability) continue;
+        for (const r of list) {
+          if (!Array.isArray(r.dimension_explainability)) continue;
           for (const d of r.dimension_explainability) {
             const idx = dims.indexOf(d.id);
             if (idx === -1) continue;
-            if (d.status === "pass") passCount[idx]++; else failCount[idx]++;
+            if (d.status === "pass") passCount[idx]++;
+            else if (d.status === "fail") failCount[idx]++;
           }
         }
         riskCharts.push(new Chart(document.getElementById("chartHeatmap"), {
@@ -131,9 +134,8 @@
       renderDashboard();
 
       // Re-render on theme toggle
-      document.getElementById("themeToggle").addEventListener("click", () => {
-        renderDashboard();
-      });
+      const themeToggle = document.getElementById("themeToggle");
+      if (themeToggle) themeToggle.addEventListener("click", () => setTimeout(renderDashboard, 0));
     </script>
   </body>
 </html>

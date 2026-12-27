@@ -161,12 +161,32 @@
         </section>
       </div>
 
-      <section class="results" id="results"></section>
+      <section class="results" id="results" aria-live="polite"></section>
     </main>
 
     <script>
       const API = "";
       let options = null;
+
+      function escapeHtml(value) {
+        if (value === null || value === undefined) return "";
+        return String(value)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function safeUrl(value) {
+        if (!value) return "";
+        const raw = String(value).trim();
+        try {
+          const parsed = new URL(raw, "http://lexscope.local");
+          if (parsed.origin === "http://lexscope.local") return raw;
+          return ["http:", "https:"].includes(parsed.protocol) ? raw : "";
+        } catch { return ""; }
+      }
 
       function fillSelect(id, items, defaultValue) {
         const el = document.getElementById(id);
@@ -199,12 +219,12 @@
         const mark = applicable ? "✔" : "✘";
         const html = regs.map((r) => `
           <article class="reg ${applicable ? "ok" : "no"}">
-            <div class="name">${mark} ${r.name} (${r.authority})</div>
-            <div class="meta">Version ${r.version} | Effective ${r.effective_from}${r.repealed_on ? ` | Repealed ${r.repealed_on}` : ""}</div>
-            <div class="reason">${r.reason}</div>
-            <div class="meta">Confidence ${(r.confidence * 100).toFixed(0)}%</div>
-            ${r.notes ? `<div class="meta">Notes: ${r.notes}</div>` : ""}
-            <a href="${r.source_url}" target="_blank" rel="noreferrer">Source</a>
+            <div class="name">${mark} ${escapeHtml(r.name)} (${escapeHtml(r.authority)})</div>
+            <div class="meta">Version ${escapeHtml(r.version)} | Effective ${escapeHtml(r.effective_from)}${r.repealed_on ? ` | Repealed ${escapeHtml(r.repealed_on)}` : ""}</div>
+            <div class="reason">${escapeHtml(r.reason)}</div>
+            <div class="meta">Confidence ${(Number(r.confidence) * 100).toFixed(0)}%</div>
+            ${r.notes ? `<div class="meta">Notes: ${escapeHtml(r.notes)}</div>` : ""}
+            ${safeUrl(r.source_url) ? `<a href="${escapeHtml(safeUrl(r.source_url))}" target="_blank" rel="noreferrer">Source</a>` : ""}
           </article>
         `).join("");
 
@@ -220,10 +240,11 @@
         document.getElementById("results").innerHTML = `
           <section class="card" style="background: #def0f2; border-color: #badfe3;">
             <h2 class="section-title">Summary</h2>
-            <div class="status">As-of date: ${payload.profile.as_of_date}</div>
-            <div class="status">Evaluated: ${payload.totals.regulations_evaluated}</div>
-            <div class="status">Applicable: ${payload.totals.applicable}</div>
-            <div class="status">Not Applicable: ${payload.totals.not_applicable}</div>
+            <div class="status">As-of date: ${escapeHtml(payload.profile.as_of_date)}</div>
+            <div class="status">Evaluated: ${Number(payload.totals.regulations_evaluated)}</div>
+            <div class="status">Applicable: ${Number(payload.totals.applicable)}</div>
+            <div class="status">Not Applicable: ${Number(payload.totals.not_applicable)}</div>
+            <div class="inline-note">Scope triage only. Not legal advice; human practitioner review is required.</div>
           </section>
           ${renderBucket("Relevant Regulations", payload.applicable, true)}
           ${renderBucket("Not Applicable", payload.not_applicable, false)}
@@ -234,15 +255,28 @@
         const profile = getProfile();
         if (!profile.markets.length) profile.markets = [profile.jurisdiction];
 
-        const res = await fetch(`${API}/api/check`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(profile),
-        });
-        const payload = await res.json();
+        let res;
+        try {
+          res = await fetch(`${API}/api/check`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(profile),
+          });
+        } catch (err) {
+          document.getElementById("results").innerHTML = `<section class='card'>Unable to reach the API: ${escapeHtml(err.message)}</section>`;
+          return;
+        }
+        let payload;
+        try {
+          payload = await res.json();
+        } catch {
+          document.getElementById("results").innerHTML = `<section class='card'>API returned an invalid response.</section>`;
+          return;
+        }
 
         if (!res.ok) {
-          document.getElementById("results").innerHTML = `<section class='card'>${(payload.errors || [payload.error]).join("; ")}</section>`;
+          const message = (payload.errors || [payload.error || "Request failed"]).join("; ");
+          document.getElementById("results").innerHTML = `<section class='card'>${escapeHtml(message)}</section>`;
           return;
         }
 
@@ -287,7 +321,8 @@
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ format, data }),
           });
-          const payload = await res.json();
+          let payload = {};
+          try { payload = await res.json(); } catch { payload = {}; }
 
           if (!res.ok) {
             status.textContent = `Import failed: ${payload.error || "Unknown error"}`;
@@ -297,8 +332,10 @@
           status.textContent = `Import complete. Inserted ${payload.stats.regulations_inserted}, updated ${payload.stats.regulations_updated}, versions ${payload.stats.versions_upserted}.`;
 
           const metaRes = await fetch(`${API}/api/meta`);
-          const meta = await metaRes.json();
-          document.getElementById("catalogPill").textContent = `${meta.app_name}: ${meta.supported_regulations} active regulations`;
+          if (metaRes.ok) {
+            const meta = await metaRes.json();
+            document.getElementById("catalogPill").textContent = `${meta.app_name}: ${meta.supported_regulations} active regulations`;
+          }
 
           await evaluate();
         } catch (err) {
@@ -308,7 +345,9 @@
 
       async function bootstrap() {
         const metaRes = await fetch(`${API}/api/meta`);
+        if (!metaRes.ok) throw new Error(`HTTP ${metaRes.status}`);
         const meta = await metaRes.json();
+        if (!meta || !meta.options) throw new Error("Malformed API metadata");
         options = meta.options;
 
         document.getElementById("catalogPill").textContent = `${meta.app_name}: ${meta.supported_regulations} active regulations`;
@@ -321,7 +360,7 @@
       document.getElementById("importBtn").addEventListener("click", importRules);
 
       bootstrap().catch((err) => {
-        document.getElementById("results").innerHTML = `<section class='card'>Unable to load API: ${err.message}</section>`;
+        document.getElementById("results").innerHTML = `<section class='card'>Unable to load API: ${escapeHtml(err.message)}</section>`;
       });
     </script>
   </body>

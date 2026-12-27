@@ -14,9 +14,9 @@
     <main class="wrap">
       <section class="hero">
         <div class="hero-title-row">
-          <div class="hero-icon"></div>
+          <div class="hero-icon" aria-hidden="true"></div>
           <h1>LexScope Atlas</h1>
-          <button class="theme-toggle" id="themeToggle" type="button" title="Toggle dark mode"></button>
+          <button class="theme-toggle" id="themeToggle" type="button" title="Toggle dark mode" aria-label="Toggle dark mode"></button>
         </div>
         <p class="sub">Jurisdiction Comparison &mdash; Side-by-side regulatory applicability across jurisdictions.</p>
       </section>
@@ -37,7 +37,7 @@
         <div id="compareOutput"></div>
       </div>
 
-      <div class="toast" id="toast"></div>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
       <div class="footer-credit">Created by Tarun Agarwal</div>
     </main>
 
@@ -67,7 +67,7 @@
       // Use stored profile as base, or build a sensible default
       function getBaseProfile() {
         const stored = getStoredProfile();
-        if (stored) return { ...stored };
+        if (stored && typeof stored === "object" && !Array.isArray(stored)) return { ...stored };
         return {
           jurisdiction: "US",
           markets: [],
