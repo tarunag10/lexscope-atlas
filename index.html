@@ -17,11 +17,11 @@
           <div class="hero-title-row">
             <div class="hero-icon" aria-hidden="true"></div>
             <h1>Identify applicable regulations with confidence.</h1>
-            <button class="theme-toggle" id="themeToggle" type="button" title="Toggle dark mode"></button>
+            <button class="theme-toggle" id="themeToggle" type="button" title="Toggle dark mode" aria-label="Toggle dark mode"></button>
           </div>
           <p class="sub">LexScope Atlas helps legal and compliance teams quickly triage regulatory applicability across jurisdictions and time.</p>
           <div class="hero-actions">
-            <button class="primary hero-run" type="button" data-action="hero-evaluate"><span class="btn-icon">▶</span> Run Applicability Check</button>
+            <button class="primary hero-run" type="button" data-action="hero-evaluate"><span class="btn-icon" aria-hidden="true">▶</span> Run Applicability Check</button>
             <a class="hero-link" href="#workflow">See how it works <span aria-hidden="true">→</span></a>
           </div>
         </div>
@@ -44,10 +44,10 @@
               <h2>Company Profile</h2>
             </div>
             <div class="profile-bar compact-profile">
-              <select id="profileSelect"><option value="">-- Saved Profiles --</option></select>
-              <button class="subtle icon-button" id="loadProfileBtn" type="button" title="Load saved profile">Load</button>
-              <button class="subtle icon-button" id="saveProfileBtn" type="button" title="Save current profile">Save</button>
-              <button class="subtle icon-button" id="deleteProfileBtn" type="button" title="Delete saved profile">Delete</button>
+              <select id="profileSelect" aria-label="Saved profiles"><option value="">-- Saved Profiles --</option></select>
+              <button class="subtle icon-button" id="loadProfileBtn" type="button" title="Load saved profile" aria-label="Load saved profile">Load</button>
+              <button class="subtle icon-button" id="saveProfileBtn" type="button" title="Save current profile" aria-label="Save current profile">Save</button>
+              <button class="subtle icon-button" id="deleteProfileBtn" type="button" title="Delete saved profile" aria-label="Delete saved profile">Delete</button>
             </div>
             <div class="form-grid step-grid">
               <div>
@@ -123,7 +123,7 @@
           </article>
 
           <div class="actions command-row">
-            <button class="primary" id="runBtn" type="button"><span class="btn-icon">▶</span> Evaluate</button>
+            <button class="primary" id="runBtn" type="button"><span class="btn-icon" aria-hidden="true">▶</span> Evaluate</button>
             <button class="subtle" id="compareBtn" type="button">Compare</button>
             <button class="subtle" id="shareBtn" type="button">Share</button>
             <button class="subtle" id="resetBtn" type="button">Reset</button>
@@ -176,16 +176,16 @@
         </aside>
       </section>
 
-      <section id="results" class="results"></section>
+      <section id="results" class="results" aria-live="polite"></section>
       <div id="printableReport"></div>
-      <div class="toast" id="toast"></div>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
       <div class="footer-credit">Created by Tarun Agarwal</div>
 
     </main>
 
     <script type="module">
       import {
-        OPTIONS, BRANCH_RULES, parseDate, normalizeArray, normalizeConditions,
+        OPTIONS, BRANCH_RULES, parseDate, isValidIsoDate, normalizeArray, normalizeConditions,
         normalizeThresholds, normalizeExemptions, canonicalize, chooseVersion,
         match, toNumberOrNull, evaluateBranchRules, evaluateOne, parseCsv,
         profileToParams, paramsToProfile, buildTimeline, buildDependencyGraph
@@ -193,7 +193,8 @@
       import {
         STORAGE_KEY, PROFILES_KEY, THEME_KEY, API_KEYS_KEY, TODAY,
         getApiKeys, initTheme, toggleTheme, updateThemeIcon, showToast,
-        storeResults, renderNav, initPage, loadCatalog, callAI, escapeHtml, safeUrl
+        storeResults, renderNav, initPage, loadCatalog, callAI, escapeHtml, safeUrl,
+        readJsonStorage, csvField
       } from "./shared.js";
       let adminMode = false;
       let lastResults = null;
@@ -248,8 +249,10 @@
         const cacheKey = "lexscope_countries_v1";
         const cached = localStorage.getItem(cacheKey);
         if (cached) {
-          const { data, ts } = JSON.parse(cached);
-          if (Date.now() - ts < 7 * 86400000) { countriesCache = data; return data; }
+          try {
+            const { data, ts } = JSON.parse(cached);
+            if (data && Date.now() - ts < 7 * 86400000) { countriesCache = data; return data; }
+          } catch { /* ignore corrupt cache */ }
         }
         try {
           const resp = await fetch("https://restcountries.com/v3.1/all?fields=cca2,flag,currencies,name");
@@ -267,7 +270,12 @@
 
       async function loadExchangeRates() {
         const cached = sessionStorage.getItem("lexscope_rates");
-        if (cached) { exchangeRates = JSON.parse(cached); return exchangeRates; }
+        if (cached) {
+          try {
+            const parsed = JSON.parse(cached);
+            if (parsed && typeof parsed === "object") { exchangeRates = parsed; return exchangeRates; }
+          } catch { /* ignore corrupt cache */ }
+        }
         try {
           const resp = await fetch("https://open.er-api.com/v6/latest/USD");
           if (!resp.ok) return null;
@@ -337,7 +345,7 @@
             const resp = await fetch(`https://gnews.io/api/v4/search?q=${encodeURIComponent(q + " regulation")}&lang=en&max=3&apikey=${keys.gnews}`);
             if (resp.ok) {
               const data = await resp.json();
-              if (data.articles) articles.push(...data.articles);
+              if (Array.isArray(data.articles)) articles.push(...data.articles.filter(a => a && typeof a === "object"));
             }
           } catch {}
         }
@@ -353,7 +361,8 @@
 
         let html = `<div class="news-grid">`;
         for (const a of articles) {
-          const date = new Date(a.publishedAt).toLocaleDateString();
+          const published = new Date(a.publishedAt);
+          const date = Number.isNaN(published.getTime()) ? "" : published.toLocaleDateString();
           html += `<div class="news-card">
             ${safeUrl(a.image) ? `<img src="${escapeHtml(safeUrl(a.image))}" alt="" loading="lazy" />` : ""}
             <div class="news-body">
@@ -524,7 +533,7 @@
         document.getElementById("results").innerHTML = `
           <section class="card summary">
             <h2>Evaluation Summary</h2>
-            <div class="meta" style="margin-top:4px">As of ${profile.as_of_date}</div>
+            <div class="meta" style="margin-top:4px">As of ${escapeHtml(profile.as_of_date)}</div>
             <div class="summary-metrics">
               <div class="metric-card">
                 <div class="metric-icon">📋</div>
@@ -600,7 +609,19 @@
         const btn = document.getElementById("runBtn");
         btn.classList.add("loading");
         btn.querySelector(".btn-icon").textContent = "\u27F3";
+        try {
+          await runEvaluation();
+        } catch (err) {
+          showToast("Evaluation failed. Check the data files and try again.");
+          const results = document.getElementById("results");
+          if (results) results.innerHTML = `<section class="card">${escapeHtml(err.message || "Unable to evaluate.")}</section>`;
+        } finally {
+          btn.classList.remove("loading");
+          btn.querySelector(".btn-icon").textContent = "\u25B6";
+        }
+      }
 
+      async function runEvaluation() {
         const profile = readProfile();
         // Always include home jurisdiction in markets so domestic regulations apply
         if (!profile.markets.includes(profile.jurisdiction)) {
@@ -623,8 +644,6 @@
         const catalogPill = document.getElementById("catalogPill");
         if (catalogPill) catalogPill.textContent = `${catalog.length} regulations loaded`;
 
-        btn.classList.remove("loading");
-        btn.querySelector(".btn-icon").textContent = "\u25B6";
         document.getElementById("results").scrollIntoView({ behavior: "smooth", block: "start" });
       }
 
@@ -637,20 +656,29 @@
         return await f.text();
       }
 
+      function parseJsonImport(text) {
+        let x;
+        try {
+          x = JSON.parse(text);
+        } catch {
+          throw new Error("Could not parse JSON. Check for trailing commas or unbalanced quotes.");
+        }
+        const items = Array.isArray(x) ? x : (x && Array.isArray(x.items) ? x.items : null);
+        if (!items) throw new Error("JSON import must be an array of regulations or { items: [...] }.");
+        return items.filter((item) => item && typeof item === "object" && !Array.isArray(item));
+      }
+
       async function importRules() {
         const status = document.getElementById("importStatus");
         status.textContent = "Importing...";
         try {
           const format = document.getElementById("import_format").value;
           const text = await readImportData();
-          const parsed = format === "json"
-            ? (() => {
-                const x = JSON.parse(text);
-                return Array.isArray(x) ? x : (x.items || []);
-              })()
-            : parseCsv(text);
-          const existing = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-          localStorage.setItem(STORAGE_KEY, JSON.stringify([...existing, ...parsed]));
+          const parsed = format === "json" ? parseJsonImport(text) : parseCsv(text);
+          if (!parsed.length) throw new Error("No regulation records found. Check the file format and required fields (code, name).");
+          const existing = readJsonStorage(localStorage, STORAGE_KEY, []);
+          const existingItems = Array.isArray(existing) ? existing : [];
+          localStorage.setItem(STORAGE_KEY, JSON.stringify([...existingItems, ...parsed]));
           status.textContent = `Imported ${parsed.length} regulation record(s).`;
           await evaluate();
         } catch (err) {
@@ -686,7 +714,7 @@
         const headers = ["code","name","applicable","confidence","reason","failed_checks"];
         const rows = lastResults.map(r => {
           const failed = r.dimension_explainability.filter(d => d.status === "fail").map(d => d.label).join("; ");
-          return [r.code, `"${r.name}"`, r.applicable, r.confidence, `"${r.reason.replace(/"/g, '""')}"`, `"${failed}"`].join(",");
+          return [r.code, r.name, r.applicable, r.confidence, r.reason, failed].map(csvField).join(",");
         });
         downloadBlob(new Blob([headers.join(",") + "\n" + rows.join("\n")], { type: "text/csv" }), "lexscope_results.csv");
       }
@@ -728,7 +756,8 @@
 
       // ── Profiles ──
       function getSavedProfiles() {
-        return JSON.parse(localStorage.getItem(PROFILES_KEY) || "{}");
+        const parsed = readJsonStorage(localStorage, PROFILES_KEY, {});
+        return (parsed && typeof parsed === "object" && !Array.isArray(parsed)) ? parsed : {};
       }
 
       function refreshProfileDropdown() {
@@ -744,7 +773,7 @@
       }
 
       function saveProfile() {
-        const name = prompt("Profile name:");
+        const name = (prompt("Profile name:") || "").trim();
         if (!name) return;
         const profiles = getSavedProfiles();
         const p = readProfile();
@@ -764,18 +793,25 @@
         applyProfileToForm(p);
       }
 
+      function setSelectValue(id, value, fallback) {
+        const el = document.getElementById(id);
+        const options = Array.from(el.options).map((o) => o.value);
+        el.value = options.includes(value) ? value : fallback;
+      }
+
       function applyProfileToForm(p) {
-        document.getElementById("jurisdiction").value = p.jurisdiction;
-        document.getElementById("industry").value = p.industry;
-        document.getElementById("company_size").value = p.company_size;
-        document.getElementById("product_type").value = p.product_type;
-        document.getElementById("entity_type").value = p.entity_type;
-        document.getElementById("as_of_date").value = p.as_of_date || TODAY;
-        document.getElementById("annual_revenue_usd").value = p.annual_revenue_usd ?? "";
-        document.getElementById("annual_turnover_usd").value = p.annual_turnover_usd ?? "";
-        document.getElementById("monthly_active_users").value = p.monthly_active_users ?? "";
+        setSelectValue("jurisdiction", p.jurisdiction, "EU");
+        setSelectValue("industry", p.industry, "TECHNOLOGY");
+        setSelectValue("company_size", p.company_size, "SME");
+        setSelectValue("product_type", p.product_type, "AI_SAAS");
+        setSelectValue("entity_type", p.entity_type, "PRIVATE_COMPANY");
+        document.getElementById("as_of_date").value = isValidIsoDate(p.as_of_date) ? p.as_of_date : TODAY;
+        document.getElementById("annual_revenue_usd").value = toNumberOrNull(p.annual_revenue_usd) ?? "";
+        document.getElementById("annual_turnover_usd").value = toNumberOrNull(p.annual_turnover_usd) ?? "";
+        document.getElementById("monthly_active_users").value = toNumberOrNull(p.monthly_active_users) ?? "";
         const marketsEl = document.getElementById("markets");
-        Array.from(marketsEl.options).forEach(o => { o.selected = (p.markets || []).includes(o.value); });
+        const selected = Array.isArray(p.markets) ? p.markets : [];
+        Array.from(marketsEl.options).forEach(o => { o.selected = selected.includes(o.value); });
       }
 
       function deleteProfile() {
@@ -913,10 +949,21 @@
         // Backward compat with ?admin=1
         setAdminMode(params.get("admin") === "1");
 
-        // Shareable URL: if profile params present, populate form
+        // Shareable URL: if profile params present, populate form (validated only)
         if (params.has("j")) {
           const shared = paramsToProfile(params);
-          if (shared.jurisdiction) applyProfileToForm(shared);
+          const allowed = (id, value) => OPTIONS[id].some(([v]) => v === value);
+          const knownMarkets = shared.markets.filter((m) => allowed("jurisdictions", m));
+          if (allowed("jurisdictions", shared.jurisdiction)) {
+            applyProfileToForm({
+              ...shared,
+              industry: allowed("industries", shared.industry) ? shared.industry : "TECHNOLOGY",
+              company_size: allowed("company_sizes", shared.company_size) ? shared.company_size : "SME",
+              product_type: allowed("product_types", shared.product_type) ? shared.product_type : "AI_SAAS",
+              entity_type: allowed("entity_types", shared.entity_type) ? shared.entity_type : "PRIVATE_COMPANY",
+              markets: knownMarkets,
+            });
+          }
         }
 
         await evaluate();

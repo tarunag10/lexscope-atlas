@@ -1,6 +1,6 @@
 {
   "name": "lexscope-atlas",
-  "version": "2.0.0",
+  "version": "3.1.0",
   "type": "module",
   "private": true,
   "scripts": {
@@ -8,7 +8,10 @@
     "test:py": "python3 -m unittest discover -s tests -p 'test_*.py'",
     "capture:social": "node scripts/capture-from-config.cjs --config capture-config.json",
     "capture:site": "node scripts/capture-from-config.cjs --config capture-config.json",
-    "capture:install": "npx playwright install chromium"
+    "capture:install": "npx playwright install chromium",
+    "evals": "node scripts/run-evals.mjs",
+    "test:evals": "node scripts/run-evals.mjs",
+    "test:all": "npm test && npm run test:py && npm run test:evals"
   },
   "devDependencies": {
     "vitest": "^3.0.0"

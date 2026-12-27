@@ -2,18 +2,24 @@
 import csv
 import io
 import json
+import os
 import sqlite3
 from datetime import date, datetime
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
 FRONTEND_DIR = ROOT / "frontend"
 DB_PATH = DATA_DIR / "regulations.db"
 SEED_PATH = DATA_DIR / "regulations.seed.json"
+
+# Request hardening limits.
+MAX_BODY_BYTES = int(os.environ.get("LEXSCOPE_MAX_BODY_BYTES", 1_000_000))
+MAX_IMPORT_ITEMS = int(os.environ.get("LEXSCOPE_MAX_IMPORT_ITEMS", 5_000))
 
 OPTIONS = {
     "jurisdictions": [
@@ -42,6 +48,16 @@ OPTIONS = {
         {"value": "EDTECH", "label": "Education Technology"},
         {"value": "PUBLIC_SECTOR", "label": "Public Sector"},
         {"value": "GAMING", "label": "Gaming"},
+    ],
+    "entity_types": [
+        {"value": "PRIVATE_COMPANY", "label": "Private company"},
+        {"value": "PUBLIC_COMPANY", "label": "Public company"},
+        {"value": "STARTUP", "label": "Startup"},
+        {"value": "BANK", "label": "Bank"},
+        {"value": "INSURER", "label": "Insurer"},
+        {"value": "PAYMENT_INSTITUTION", "label": "Payment institution"},
+        {"value": "VASP", "label": "Virtual asset service provider"},
+        {"value": "MARKETPLACE_OPERATOR", "label": "Marketplace operator"},
     ],
     "company_sizes": [
         {"value": "MICRO", "label": "Micro (<10 employees)"},
@@ -182,8 +198,12 @@ def init_db() -> None:
         conn.close()
 
 
-def parse_date(value: str) -> date:
-    return datetime.strptime(value, "%Y-%m-%d").date()
+def parse_date(value: Any) -> date:
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
+    return datetime.strptime(str(value), "%Y-%m-%d").date()
 
 
 def normalize_conditions(conditions: Dict[str, Any]) -> Dict[str, List[str]]:
@@ -203,10 +223,125 @@ def normalize_conditions(conditions: Dict[str, Any]) -> Dict[str, List[str]]:
             normalized[key] = [str(v).strip().upper() for v in raw if str(v).strip()]
         else:
             normalized[key] = [str(raw).strip().upper()] if str(raw).strip() else []
+    # Preserve optional rule modifiers when present (thresholds / exemptions /
+    # entity-type scope) so the API evaluator matches the browser engine.
+    if "thresholds" in conditions:
+        normalized["thresholds"] = _normalize_thresholds(conditions.get("thresholds"))
+    if "exemptions" in conditions:
+        normalized["exemptions"] = _normalize_exemptions(conditions.get("exemptions"))
+    if "entity_types_any" in conditions:
+        normalized["entity_types_any"] = normalize_conditions_list(conditions.get("entity_types_any"))
     return normalized
 
 
+def normalize_conditions_list(raw: Any) -> List[str]:
+    if raw is None:
+        return []
+    if isinstance(raw, list):
+        return [str(v).strip().upper() for v in raw if str(v).strip()]
+    return [str(raw).strip().upper()] if str(raw).strip() else []
+
+
+def _normalize_thresholds(raw: Any) -> Dict[str, Optional[float]]:
+    raw = raw if isinstance(raw, dict) else {}
+    keys = (
+        "min_annual_revenue_usd",
+        "max_annual_revenue_usd",
+        "min_annual_turnover_usd",
+        "max_annual_turnover_usd",
+        "min_monthly_active_users",
+        "max_monthly_active_users",
+    )
+    out: Dict[str, Optional[float]] = {}
+    for key in keys:
+        value = raw.get(key)
+        if value is None or value == "":
+            out[key] = None
+            continue
+        try:
+            out[key] = float(value) if "." in str(value) else int(value)
+        except (TypeError, ValueError):
+            out[key] = None
+    return out
+
+
+def _normalize_exemptions(raw: Any) -> Dict[str, Any]:
+    raw = raw if isinstance(raw, dict) else {}
+    thresholds = _normalize_thresholds(raw)
+    return {
+        "company_sizes_any": normalize_conditions_list(raw.get("company_sizes_any")),
+        "entity_types_any": normalize_conditions_list(raw.get("entity_types_any")),
+        "max_annual_revenue_usd": thresholds["max_annual_revenue_usd"],
+        "max_annual_turnover_usd": thresholds["max_annual_turnover_usd"],
+        "max_monthly_active_users": thresholds["max_monthly_active_users"],
+    }
+
+
+# Mirrors BRANCH_RULES in engine.js so the Python API and the browser engine
+# agree on forced-inclusion screening rules.
+BRANCH_RULES = [
+    {
+        "id": "UK_FINANCIAL_PAYMENTS_FORCE_PSR",
+        "when": {"jurisdiction": "UK", "industry": "FINANCIAL_SERVICES", "product_type": "PAYMENTS"},
+        "force_include_codes": ["UK_PSR_2017"],
+        "explanation": "UK payments activity in financial services triggers explicit Payment Services Regulations screening.",
+    },
+    {
+        "id": "EU_FINANCIAL_FORCE_MIFID",
+        "when": {"jurisdiction": "EU", "industry": "FINANCIAL_SERVICES"},
+        "force_include_codes": ["EU_MIFID_II"],
+        "explanation": "EU financial services entities must be screened against MiFID II investment regulation.",
+    },
+    {
+        "id": "US_HEALTHCARE_FORCE_HIPAA",
+        "when": {"jurisdiction": "US", "industry": "HEALTHCARE"},
+        "force_include_codes": ["US_HIPAA"],
+        "explanation": "US healthcare entities must comply with HIPAA patient data protection rules.",
+    },
+    {
+        "id": "US_FINANCIAL_PAYMENTS_FORCE_GLBA",
+        "when": {"jurisdiction": "US", "industry": "FINANCIAL_SERVICES", "product_type": "PAYMENTS"},
+        "force_include_codes": ["US_GLBA"],
+        "explanation": "US financial services with payments activity triggers Gramm-Leach-Bliley Act screening.",
+    },
+    {
+        "id": "EU_INSURANCE_FORCE_SOLVENCY",
+        "when": {"jurisdiction": "EU", "industry": "INSURANCE"},
+        "force_include_codes": ["EU_SOLVENCY_II"],
+        "explanation": "EU insurance entities must be screened against Solvency II prudential requirements.",
+    },
+    {
+        "id": "IN_FINANCIAL_PAYMENTS_FORCE_PSS",
+        "when": {"jurisdiction": "IN", "industry": "FINANCIAL_SERVICES", "product_type": "PAYMENTS"},
+        "force_include_codes": ["IN_PSS_ACT"],
+        "explanation": "Indian financial services with payments activity triggers Payment and Settlement Systems Act screening.",
+    },
+    {
+        "id": "UK_FINANCIAL_FORCE_CONSUMER_DUTY",
+        "when": {"jurisdiction": "UK", "industry": "FINANCIAL_SERVICES"},
+        "force_include_codes": ["UK_CONSUMER_DUTY"],
+        "explanation": "UK financial services entities must be screened against FCA Consumer Duty requirements.",
+    },
+]
+
+REQUIRED_ITEM_FIELDS = ("code", "name", "authority", "summary", "source_url")
+
+
+def _conditions_with_modifiers(version: Dict[str, Any]) -> Dict[str, Any]:
+    conditions = dict(version.get("conditions") or {})
+    for key in ("thresholds", "exemptions", "entity_types_any"):
+        if version.get(key) is not None:
+            conditions[key] = version.get(key)
+    return normalize_conditions(conditions)
+
+
 def canonical_item(raw: Dict[str, Any]) -> Dict[str, Any]:
+    if not isinstance(raw, dict):
+        raise ValueError("Each import item must be a JSON object")
+    missing = [field for field in REQUIRED_ITEM_FIELDS if field not in raw]
+    if missing:
+        raise ValueError(f"Import item missing required field(s): {', '.join(missing)}")
+
     base = {
         "code": str(raw["code"]).strip().upper(),
         "name": str(raw["name"]).strip(),
@@ -214,6 +349,10 @@ def canonical_item(raw: Dict[str, Any]) -> Dict[str, Any]:
         "summary": str(raw["summary"]).strip(),
         "source_url": str(raw["source_url"]).strip(),
     }
+    if not base["code"]:
+        raise ValueError("Import item 'code' must not be empty")
+    if not base["name"]:
+        raise ValueError(f"Import item {base['code']} 'name' must not be empty")
 
     versions = raw.get("versions")
     if versions is None:
@@ -228,8 +367,13 @@ def canonical_item(raw: Dict[str, Any]) -> Dict[str, Any]:
             }
         ]
 
+    if not isinstance(versions, list) or not versions:
+        raise ValueError(f"Regulation {base['code']} must define at least one version")
+
     cleaned_versions = []
     for version in versions:
+        if not isinstance(version, dict):
+            raise ValueError(f"Regulation {base['code']} version entries must be objects")
         effective_from = str(version.get("effective_from", "2020-01-01"))
         parse_date(effective_from)
 
@@ -244,7 +388,7 @@ def canonical_item(raw: Dict[str, Any]) -> Dict[str, Any]:
                 "repealed_on": str(repealed_on) if repealed_on else None,
                 "status": str(version.get("status", "ACTIVE")).upper(),
                 "notes": str(version.get("notes", "")).strip(),
-                "conditions": normalize_conditions(version.get("conditions", {})),
+                "conditions": _conditions_with_modifiers(version),
             }
         )
 
@@ -253,6 +397,8 @@ def canonical_item(raw: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def parse_csv_import(text: str) -> List[Dict[str, Any]]:
+    if not isinstance(text, str):
+        raise ValueError("CSV import data must be a string")
     reader = csv.DictReader(io.StringIO(text))
     buckets: Dict[str, Dict[str, Any]] = {}
 
@@ -277,9 +423,14 @@ def parse_csv_import(text: str) -> List[Dict[str, Any]]:
             text_value = str(raw or "").replace("|", ",")
             return [part.strip().upper() for part in text_value.split(",") if part.strip()]
 
+        try:
+            version_number = int(str(row.get("version", "1") or 1).strip())
+        except ValueError as err:
+            raise ValueError(f"Invalid version number for {code}: {row.get('version')!r}") from err
+
         item["versions"].append(
             {
-                "version": int(row.get("version", "1") or 1),
+                "version": version_number,
                 "effective_from": str(row.get("effective_from", "2020-01-01") or "2020-01-01"),
                 "repealed_on": str(row.get("repealed_on", "") or "").strip() or None,
                 "status": str(row.get("status", "ACTIVE") or "ACTIVE").upper(),
@@ -364,6 +515,16 @@ def import_regulations(conn: sqlite3.Connection, raw_items: List[Dict[str, Any]]
     }
 
 
+def _load_conditions(raw: Any) -> Dict[str, List[str]]:
+    try:
+        parsed = json.loads(raw) if isinstance(raw, str) else raw
+    except (TypeError, json.JSONDecodeError):
+        parsed = {}
+    if not isinstance(parsed, dict):
+        parsed = {}
+    return normalize_conditions(parsed)
+
+
 def list_regulation_versions(as_of_date: Optional[str] = None) -> List[Dict[str, Any]]:
     conn = _connect()
     try:
@@ -418,7 +579,7 @@ def list_regulation_versions(as_of_date: Optional[str] = None) -> List[Dict[str,
                     "repealed_on": row["repealed_on"],
                     "status": row["status"],
                     "notes": row["notes"],
-                    "conditions": json.loads(row["conditions_json"]),
+                    "conditions": _load_conditions(row["conditions_json"]),
                 }
             )
 
@@ -440,10 +601,15 @@ def parse_import_payload(payload: Dict[str, Any]) -> Tuple[List[Dict[str, Any]],
             decoded = decoded.get("items", [])
         if not isinstance(decoded, list):
             raise ValueError("JSON import must be a list or {items:[...]}")
+        if len(decoded) > MAX_IMPORT_ITEMS:
+            raise ValueError(f"Import exceeds the maximum of {MAX_IMPORT_ITEMS} items")
         return decoded, "json"
 
     if fmt == "csv":
-        return parse_csv_import(raw_data), "csv"
+        items = parse_csv_import(raw_data)
+        if len(items) > MAX_IMPORT_ITEMS:
+            raise ValueError(f"Import exceeds the maximum of {MAX_IMPORT_ITEMS} items")
+        return items, "csv"
 
     raise ValueError("Unsupported import format. Use 'json' or 'csv'.")
 
@@ -452,24 +618,108 @@ def matches_rule(value: str, allowed: List[str]) -> bool:
     return not allowed or value in allowed
 
 
-def evaluate_regulation(profile: Dict[str, Any], regulation: Dict[str, Any]) -> Dict[str, Any]:
+def branch_forced_codes(profile: Dict[str, Any]) -> Dict[str, str]:
+    """Return {code: explanation} for branch rules matching the profile."""
+    forced: Dict[str, str] = {}
+    for rule in BRANCH_RULES:
+        if all(profile.get(key) == value for key, value in rule["when"].items()):
+            for code in rule["force_include_codes"]:
+                forced[code] = rule["explanation"]
+    return forced
+
+
+def evaluate_regulation(
+    profile: Dict[str, Any],
+    regulation: Dict[str, Any],
+    forced_codes: Optional[Dict[str, str]] = None,
+) -> Dict[str, Any]:
     c = regulation["conditions"]
+    version = regulation
+
+    # Market-based regulations apply via served markets even when the home
+    # jurisdiction differs (extraterritorial reach), matching the JS engine.
+    home_jur_match = matches_rule(profile["jurisdiction"], c.get("jurisdictions_any", []))
+    markets_any = c.get("markets_any", [])
+    markets_overlap = bool(markets_any) and any(m in markets_any for m in profile.get("markets", []))
+    jurisdiction_in_scope = home_jur_match or (bool(markets_any) and markets_overlap)
 
     checks = {
-        "jurisdiction": matches_rule(profile["jurisdiction"], c.get("jurisdictions_any", [])),
-        "market": any(m in c.get("markets_any", []) for m in profile.get("markets", []))
-        if c.get("markets_any")
-        else True,
+        "jurisdiction": jurisdiction_in_scope,
+        "market": markets_overlap if markets_any else True,
         "industry": matches_rule(profile["industry"], c.get("industries_any", [])),
         "product_type": matches_rule(profile["product_type"], c.get("product_types_any", [])),
         "company_size": matches_rule(profile["company_size"], c.get("company_sizes_any", [])),
     }
 
-    applicable = all(checks.values())
+    entity_types = c.get("entity_types_any") or version.get("entity_types_any") or []
+    if entity_types:
+        checks["entity_type"] = profile.get("entity_type") in entity_types
+
+    thresholds = c.get("thresholds") or version.get("thresholds") or {}
+    threshold_fields = (
+        ("annual_revenue_usd", "min_annual_revenue_usd", "max_annual_revenue_usd"),
+        ("annual_turnover_usd", "min_annual_turnover_usd", "max_annual_turnover_usd"),
+        ("monthly_active_users", "min_monthly_active_users", "max_monthly_active_users"),
+    )
+    for field, min_key, max_key in threshold_fields:
+        minimum = thresholds.get(min_key)
+        maximum = thresholds.get(max_key)
+        if minimum is None and maximum is None:
+            continue
+        value = profile.get(field)
+        if value is None:
+            continue
+        if (minimum is not None and value < minimum) or (maximum is not None and value > maximum):
+            checks[field] = False
+        else:
+            checks[field] = True
+
+    exemptions = c.get("exemptions") or version.get("exemptions") or {}
+    exempted = False
+    exemption_rules = []
+    if exemptions.get("company_sizes_any"):
+        exemption_rules.append(profile["company_size"] in exemptions["company_sizes_any"])
+    if exemptions.get("entity_types_any"):
+        exemption_rules.append(profile.get("entity_type") in exemptions["entity_types_any"])
+    for field, max_key in (
+        ("annual_revenue_usd", "max_annual_revenue_usd"),
+        ("annual_turnover_usd", "max_annual_turnover_usd"),
+        ("monthly_active_users", "max_monthly_active_users"),
+    ):
+        limit = exemptions.get(max_key)
+        if limit is not None:
+            value = profile.get(field)
+            exemption_rules.append(value is not None and value <= limit)
+    # Only treat as exempt when the regulation configures an exemption and all
+    # configured criteria are met (mirrors engine.js).
+    has_exemption_criteria = bool(
+        exemptions.get("company_sizes_any")
+        or exemptions.get("entity_types_any")
+        or any(exemptions.get(k) is not None for k in (
+            "max_annual_revenue_usd", "max_annual_turnover_usd", "max_monthly_active_users"))
+    )
+    if has_exemption_criteria and exemption_rules and all(exemption_rules):
+        exempted = True
+
+    applicable = all(checks.values()) and not exempted
+    branch_applied = False
+    if not applicable and forced_codes and regulation["code"] in forced_codes:
+        applicable = True
+        branch_applied = True
     met = [k for k, v in checks.items() if v]
     not_met = [k for k, v in checks.items() if not v]
 
-    if applicable:
+    if branch_applied:
+        reason = (
+            f"In scope via conditional branch logic (v{regulation['version']}): "
+            f"{forced_codes[regulation['code']]}"
+        )
+    elif exempted:
+        reason = (
+            f"Not in scope under v{regulation['version']} (effective {regulation['effective_from']}): "
+            f"an exemption carve-out was triggered for this profile."
+        )
+    elif applicable:
         reason = (
             f"In scope under v{regulation['version']} (effective {regulation['effective_from']}). "
             f"Matched dimensions: {', '.join(met)}."
@@ -488,7 +738,7 @@ def evaluate_regulation(profile: Dict[str, Any], regulation: Dict[str, Any]) -> 
         "source_url": regulation["source_url"],
         "applicable": applicable,
         "reason": reason,
-        "confidence": round(len(met) / len(checks), 2),
+        "confidence": round(len(met) / len(checks), 2) if checks else 1.0,
         "version": regulation["version"],
         "effective_from": regulation["effective_from"],
         "repealed_on": regulation["repealed_on"],
@@ -506,49 +756,95 @@ def validate_profile(profile: Dict[str, Any]) -> List[str]:
     for key in ["jurisdiction", "industry", "company_size", "product_type"]:
         if not profile.get(key):
             errors.append(f"Missing required field: {key}")
+        elif not isinstance(profile.get(key), str):
+            errors.append(f"Field {key} must be a string")
+        elif not valid({"jurisdiction": "jurisdictions", "industry": "industries",
+                        "company_size": "company_sizes", "product_type": "product_types"}[key],
+                       profile[key]):
+            errors.append({
+                "jurisdiction": "Invalid jurisdiction",
+                "industry": "Invalid industry",
+                "company_size": "Invalid company size",
+                "product_type": "Invalid product type",
+            }[key])
 
-    if profile.get("jurisdiction") and not valid("jurisdictions", profile["jurisdiction"]):
-        errors.append("Invalid jurisdiction")
-    if profile.get("industry") and not valid("industries", profile["industry"]):
-        errors.append("Invalid industry")
-    if profile.get("company_size") and not valid("company_sizes", profile["company_size"]):
-        errors.append("Invalid company size")
-    if profile.get("product_type") and not valid("product_types", profile["product_type"]):
-        errors.append("Invalid product type")
 
     markets = profile.get("markets") or []
     if not isinstance(markets, list):
         errors.append("Markets must be an array")
     else:
         valid_markets = {item["value"] for item in OPTIONS["jurisdictions"]}
-        bad = [m for m in markets if m not in valid_markets]
+        bad = [str(m) for m in markets if not isinstance(m, str) or m not in valid_markets]
         if bad:
             errors.append(f"Invalid markets: {', '.join(bad)}")
 
+    for numeric_key in ("annual_revenue_usd", "annual_turnover_usd", "monthly_active_users", "entity_type"):
+        value = profile.get(numeric_key)
+        if value is None or value == "":
+            continue
+        if numeric_key == "entity_type":
+            allowed_entity_types = {item["value"] for item in OPTIONS["entity_types"]}
+            if not isinstance(value, str) or value not in allowed_entity_types:
+                errors.append(f"Invalid entity type: {value}")
+            continue
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
+            errors.append(f"Field {numeric_key} must be a non-negative number")
+
     as_of_date = profile.get("as_of_date")
     if as_of_date:
-        try:
-            parse_date(as_of_date)
-        except ValueError:
+        if not isinstance(as_of_date, str):
             errors.append("Invalid as_of_date format. Use YYYY-MM-DD")
+        else:
+            try:
+                parse_date(as_of_date)
+            except ValueError:
+                errors.append("Invalid as_of_date format. Use YYYY-MM-DD")
 
     return errors
 
 
 class AppHandler(SimpleHTTPRequestHandler):
+    """Static frontend + JSON API handler.
+
+    Only JSON APIs are exposed; static files are confined to FRONTEND_DIR by
+    SimpleHTTPRequestHandler.translate_path, and responses carry hardening
+    headers. The server binds to 127.0.0.1 (local use only).
+    """
+
+    server_version = "LexScope"
+    sys_version = ""
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(FRONTEND_DIR), **kwargs)
+
+    def end_headers(self):
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Permissions-Policy", "geolocation=(), microphone=(), camera=()")
+        self.send_header(
+            "Content-Security-Policy",
+            "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; "
+            "script-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'",
+        )
+        super().end_headers()
 
     def _json_response(self, status: int, payload: Dict[str, Any]) -> None:
         body = json.dumps(payload).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(body)
 
+    def _request_path(self) -> str:
+        return urlsplit(self.path).path
+
     def do_GET(self):  # noqa: N802
-        if self.path == "/api/meta":
+        path = self._request_path()
+
+        if path == "/api/meta":
             regulations = list_regulation_versions()
             return self._json_response(
                 HTTPStatus.OK,
@@ -560,7 +856,7 @@ class AppHandler(SimpleHTTPRequestHandler):
                 },
             )
 
-        if self.path == "/api/regulations":
+        if path == "/api/regulations":
             regulations = list_regulation_versions()
             return self._json_response(
                 HTTPStatus.OK,
@@ -582,18 +878,41 @@ class AppHandler(SimpleHTTPRequestHandler):
                 },
             )
 
+        if path.startswith("/api/"):
+            return self._json_response(HTTPStatus.NOT_FOUND, {"error": "Not found"})
+
         return super().do_GET()
 
-    def do_POST(self):  # noqa: N802
-        content_len = int(self.headers.get("Content-Length", "0"))
-        body = self.rfile.read(content_len)
+    def _read_json_body(self) -> Optional[Tuple[Optional[Dict[str, Any]], Optional[Tuple[int, Dict[str, Any]]]]]:
+        raw_length = self.headers.get("Content-Length", "0")
+        try:
+            content_len = int(raw_length)
+        except (TypeError, ValueError):
+            return None, (HTTPStatus.BAD_REQUEST, {"error": "Invalid Content-Length header"})
+        if content_len < 0:
+            return None, (HTTPStatus.BAD_REQUEST, {"error": "Invalid Content-Length header"})
+        if content_len > MAX_BODY_BYTES:
+            return None, (
+                HTTPStatus.REQUEST_ENTITY_TOO_LARGE,
+                {"error": f"Request body exceeds {MAX_BODY_BYTES} bytes"},
+            )
+        body = self.rfile.read(content_len) if content_len else b""
 
         try:
             payload = json.loads(body or b"{}")
-        except json.JSONDecodeError:
-            return self._json_response(HTTPStatus.BAD_REQUEST, {"error": "Invalid JSON payload"})
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            return None, (HTTPStatus.BAD_REQUEST, {"error": "Invalid JSON payload"})
+        if not isinstance(payload, dict):
+            return None, (HTTPStatus.BAD_REQUEST, {"error": "JSON payload must be an object"})
+        return payload, None
 
-        if self.path == "/api/check":
+    def do_POST(self):  # noqa: N802
+        path = self._request_path()
+        payload, error_response = self._read_json_body()
+        if error_response is not None:
+            return self._json_response(error_response[0], error_response[1])
+
+        if path == "/api/check":
             profile = {
                 "jurisdiction": payload.get("jurisdiction"),
                 "industry": payload.get("industry"),
@@ -602,13 +921,17 @@ class AppHandler(SimpleHTTPRequestHandler):
                 "markets": payload.get("markets") or [payload.get("jurisdiction")],
                 "as_of_date": payload.get("as_of_date") or date.today().isoformat(),
             }
+            for numeric_key in ("annual_revenue_usd", "annual_turnover_usd", "monthly_active_users", "entity_type"):
+                if numeric_key in payload:
+                    profile[numeric_key] = payload.get(numeric_key)
 
             errors = validate_profile(profile)
             if errors:
                 return self._json_response(HTTPStatus.BAD_REQUEST, {"errors": errors})
 
             regulations = list_regulation_versions(profile["as_of_date"])
-            decisions = [evaluate_regulation(profile, regulation) for regulation in regulations]
+            forced = branch_forced_codes(profile)
+            decisions = [evaluate_regulation(profile, regulation, forced) for regulation in regulations]
 
             applicable = sorted(
                 [d for d in decisions if d["applicable"]],
@@ -632,10 +955,11 @@ class AppHandler(SimpleHTTPRequestHandler):
                     },
                     "applicable": applicable,
                     "not_applicable": not_applicable,
+                    "disclaimer": "Scope triage only. Not legal advice; human practitioner review is required.",
                 },
             )
 
-        if self.path == "/api/admin/import":
+        if path == "/api/admin/import":
             try:
                 items, parsed_format = parse_import_payload(payload)
             except (ValueError, json.JSONDecodeError) as err:
@@ -645,6 +969,9 @@ class AppHandler(SimpleHTTPRequestHandler):
             try:
                 stats = import_regulations(conn, items)
                 conn.commit()
+            except ValueError as err:
+                conn.rollback()
+                return self._json_response(HTTPStatus.BAD_REQUEST, {"error": str(err)})
             finally:
                 conn.close()
 
@@ -661,10 +988,18 @@ class AppHandler(SimpleHTTPRequestHandler):
 
 
 def main() -> None:
+    import argparse
+
+    parser = argparse.ArgumentParser(description="LexScope Global local API server")
+    parser.add_argument("--host", default=os.environ.get("LEXSCOPE_HOST", "127.0.0.1"),
+                        help="Bind host (default 127.0.0.1; keep loopback for local use)")
+    parser.add_argument("--port", type=int, default=int(os.environ.get("LEXSCOPE_PORT", "8080")),
+                        help="Bind port (default 8080)")
+    args = parser.parse_args()
+
     init_db()
-    port = 8080
-    server = ThreadingHTTPServer(("127.0.0.1", port), AppHandler)
-    print(f"LexScope Global running at http://127.0.0.1:{port}")
+    server = ThreadingHTTPServer((args.host, args.port), AppHandler)
+    print(f"LexScope Global running at http://{args.host}:{args.port}")
     server.serve_forever()
 
 

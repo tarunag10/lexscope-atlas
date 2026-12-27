@@ -15,9 +15,9 @@
     <main class="wrap">
       <section class="hero">
         <div class="hero-title-row">
-          <div class="hero-icon"></div>
+          <div class="hero-icon" aria-hidden="true"></div>
           <h1>LexScope Atlas</h1>
-          <button class="theme-toggle" id="themeToggle" type="button" title="Toggle dark mode"></button>
+          <button class="theme-toggle" id="themeToggle" type="button" title="Toggle dark mode" aria-label="Toggle dark mode"></button>
         </div>
         <p class="sub">Settings &mdash; API keys, authentication, and cloud sync.</p>
       </section>
@@ -30,7 +30,7 @@
         <!-- AI Provider Selection -->
         <div style="margin-bottom:18px">
           <label style="font-weight:700;font-size:0.88rem;color:var(--ink);margin-bottom:8px;display:block">AI Provider</label>
-          <div style="display:flex;gap:0;max-width:500px" class="auth-modal-tabs">
+          <div style="display:flex;gap:0;max-width:500px" class="auth-modal-tabs" role="group" aria-label="AI provider">
             <button type="button" class="active" data-provider="gemini">Gemini</button>
             <button type="button" data-provider="openai">OpenAI (ChatGPT)</button>
             <button type="button" data-provider="groq">Groq (Free)</button>
@@ -75,7 +75,7 @@
         <div id="authState">
           <p style="color:var(--muted);font-size:0.88rem">Configure Supabase URL and Anon Key above, then sign in to enable cloud profile sync.</p>
           <div id="authForm" style="max-width:400px;margin-top:14px">
-            <div class="auth-modal-tabs" style="margin-bottom:14px">
+            <div class="auth-modal-tabs" style="margin-bottom:14px" role="group" aria-label="Authentication method">
               <button class="active" data-authtab="password" type="button">Email + Password</button>
               <button data-authtab="magic" type="button">Magic Link</button>
             </div>
@@ -109,7 +109,7 @@
       </div>
 
 
-      <div class="toast" id="toast"></div>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
       <div class="footer-credit">Created by Tarun Agarwal</div>
     </main>
 
@@ -254,8 +254,9 @@
           if (error || !data) return;
           const cloudProfiles = {};
           for (const row of data) cloudProfiles[row.name] = row.data;
-          const local = JSON.parse(localStorage.getItem(PROFILES_KEY) || "{}");
-          const merged = { ...cloudProfiles, ...local };
+          let local = {};
+          try { local = JSON.parse(localStorage.getItem(PROFILES_KEY) || "{}") || {}; } catch { local = {}; }
+          const merged = { ...cloudProfiles, ...(typeof local === "object" && !Array.isArray(local) ? local : {}) };
           localStorage.setItem(PROFILES_KEY, JSON.stringify(merged));
         } catch {}
       }

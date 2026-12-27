@@ -14,9 +14,9 @@
     <main class="wrap">
       <section class="hero">
         <div class="hero-title-row">
-          <div class="hero-icon"></div>
+          <div class="hero-icon" aria-hidden="true"></div>
           <h1>LexScope Atlas</h1>
-          <button class="theme-toggle" id="themeToggle" type="button" title="Toggle dark mode"></button>
+          <button class="theme-toggle" id="themeToggle" type="button" title="Toggle dark mode" aria-label="Toggle dark mode"></button>
         </div>
         <p class="sub">AI Regulatory Assistant &mdash; Multi-provider AI chat.</p>
       </section>
@@ -25,21 +25,22 @@
         <h2>Regulatory AI Chat</h2>
         <div class="chat-fullpage">
           <div class="chat-messages" id="chatMessages">
-            <div class="chat-msg system">Ask questions about your regulatory evaluation results. This is not legal advice.</div>
+            <div class="chat-msg system" role="status">Ask questions about your regulatory evaluation results. This is not legal advice.</div>
           </div>
           <div class="chat-input-row">
+            <label for="chatInput" class="sr-only">Ask a regulatory question</label>
             <input type="text" id="chatInput" placeholder="Ask about regulations, compliance requirements..." />
             <button id="chatSendBtn" type="button">Send</button>
           </div>
         </div>
       </div>
 
-      <div class="toast" id="toast"></div>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
       <div class="footer-credit">Created by Tarun Agarwal</div>
     </main>
 
     <script type="module">
-      import { initPage, getStoredResults, getStoredProfile, showToast, callAIChat } from "./shared.js";
+      import { initPage, getStoredResults, getStoredProfile, callAIChat, escapeHtml } from "./shared.js";
 
       initPage("chat");
 
@@ -80,7 +81,7 @@
         messagesEl.scrollTop = messagesEl.scrollHeight;
 
         try {
-          const reply = await callAIChat(messages);
+          const reply = (await callAIChat(messages)) || "No response received. Please try again.";
           chatHistory.push({ role: "assistant", content: reply });
           const typing = document.getElementById("chatTyping");
           if (typing) typing.outerHTML = `<div class="chat-msg bot">${formatReply(reply)}</div>`;
@@ -89,14 +90,10 @@
           if (err.message === "NO_KEY") {
             if (typing) typing.outerHTML = `<div class="chat-msg system">AI key required. <a href="settings.html">Open Settings</a> to add one.</div>`;
           } else {
-            if (typing) typing.outerHTML = `<div class="chat-msg system">Error: ${err.message}</div>`;
+            if (typing) typing.outerHTML = `<div class="chat-msg system" role="alert">Error: ${escapeHtml(err.message)}</div>`;
           }
         }
         messagesEl.scrollTop = messagesEl.scrollHeight;
-      }
-
-      function escapeHtml(str) {
-        return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
       }
 
       function formatReply(text) {

@@ -14,9 +14,9 @@
     <main class="wrap">
       <section class="hero">
         <div class="hero-title-row">
-          <div class="hero-icon"></div>
+          <div class="hero-icon" aria-hidden="true"></div>
           <h1>LexScope Atlas</h1>
-          <button class="theme-toggle" id="themeToggle" type="button" title="Toggle dark mode"></button>
+          <button class="theme-toggle" id="themeToggle" type="button" title="Toggle dark mode" aria-label="Toggle dark mode"></button>
         </div>
         <p class="sub">Regulatory News &mdash; Latest articles relevant to your applicable regulations.</p>
       </section>
@@ -26,7 +26,7 @@
         <div id="newsFeed" style="text-align:center;padding:20px;color:var(--muted)">Loading...</div>
       </div>
 
-      <div class="toast" id="toast"></div>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
       <div class="footer-credit">Created by Tarun Agarwal</div>
     </main>
 
@@ -62,7 +62,7 @@
             const resp = await fetch(`https://gnews.io/api/v4/search?q=${encodeURIComponent(q + " regulation")}&lang=en&max=3&apikey=${keys.gnews}`);
             if (resp.ok) {
               const data = await resp.json();
-              if (data.articles) articles.push(...data.articles);
+              if (Array.isArray(data.articles)) articles.push(...data.articles);
             }
           } catch {}
         }
@@ -78,7 +78,9 @@
 
         let html = `<div class="news-grid">`;
         for (const a of articles) {
-          const date = new Date(a.publishedAt).toLocaleDateString();
+          if (!a || typeof a !== "object") continue;
+          const published = new Date(a.publishedAt);
+          const date = Number.isNaN(published.getTime()) ? "" : published.toLocaleDateString();
           html += `<div class="news-card">
             ${safeUrl(a.image) ? `<img src="${escapeHtml(safeUrl(a.image))}" alt="" loading="lazy" />` : ""}
             <div class="news-body">
