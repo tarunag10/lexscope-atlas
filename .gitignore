@@ -5,3 +5,8 @@ output/
 set up configuration for screenshots/
 scripts/record-workflow-video.cjs
 scripts/snapcrawl-deterministic-workflow.cjs
+data/regulations.db
+data/regulations.db-journal
+__pycache__/
+*.pyc
+.venv/

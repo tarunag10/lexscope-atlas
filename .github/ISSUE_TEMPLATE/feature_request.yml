@@ -1,0 +1,41 @@
+name: Feature request
+description: Suggest a new capability or improvement for LexScope Atlas.
+title: "[feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / use case
+      description: What compliance-triage workflow is hard today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the smallest useful change. If it touches regulation data, include authoritative sources.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Applicability engine / rules
+        - Regulation data / sources
+        - UI / accessibility
+        - Comparison / export / reporting
+        - Backend API
+        - Docs / tooling
+  - type: checkboxes
+    id: constraints
+    attributes:
+      label: Constraints
+      options:
+        - label: This can work without adding a paid API or a new framework dependency
+        - label: I can help test or implement this

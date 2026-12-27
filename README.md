@@ -39,10 +39,28 @@ Supported source entries:
 
 Each source should produce LexScope regulation schema (or CSV columns used by import template).
 
-## Tests
+## Local API backend (optional)
+
 ```bash
-npm test                                            # JS engine/UI tests (vitest)
-python3 -m unittest discover -s tests -p 'test_*.py'  # Python backend + sync scripts
+python3 backend/server.py --port 8080
+# then open http://127.0.0.1:8080/
+```
+The server binds to `127.0.0.1` by default. It serves `frontend/index.html` and
+`/api/meta`, `/api/regulations`, `/api/check`, `/api/admin/import`. Request
+bodies are capped at 1 MB.
+
+## Tests and evals
+```bash
+npm test                    # JS engine/UI tests (vitest)
+npm run test:py             # Python backend + sync scripts
+npm run test:evals          # deterministic golden applicability evals
+npm run test:all            # all of the above
+```
+
+Golden evals live in `evals/cases/applicability-golden.json`. After an intended
+rule or catalogue change, regenerate and review the diff:
+```bash
+node scripts/run-evals.mjs --update
 ```
 
 ## Key files
@@ -54,4 +72,12 @@ python3 -m unittest discover -s tests -p 'test_*.py'  # Python backend + sync sc
 - Sync script: `scripts/sync_regulations.py`
 
 ## Note
-This tool is for regulatory triage, not legal advice.
+This tool is for regulatory triage, not legal advice. Applicability results are
+heuristic and require review by a qualified practitioner before you rely on them.
+
+AI, news, and Supabase keys are bring-your-own and stored in browser
+`localStorage`; see `SECURITY.md` for the security model and reporting process.
+Contributions: see `CONTRIBUTING.md`.
+
+## License
+MIT — see `LICENSE`.

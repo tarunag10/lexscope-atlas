@@ -76,6 +76,36 @@ Recommendation: document a local static server command, such as `python3 -m http
 
 Recommendation: use a real CSV parser or at least a quoted-field parser for admin imports.
 
+### Finding 7: Dashboard heatmap counts neutral checks as failures
+
+- Priority: P2
+- Status: Fixed
+- File: `dashboard.html`
+- Line: 118
+
+Neutral dimension checks (e.g. "No entity-type restriction") fell into the `else`
+branch and were counted as failures in the heatmap. Only explicit `pass`/`fail`
+checks are counted now.
+
+### Finding 8: Python API evaluator diverged from the browser engine
+
+- Priority: P1
+- Status: Fixed
+- Files: `backend/server.py`, `engine.js`
+
+The backend ignored branch rules, version-level thresholds/exemptions, and
+entity-type scope, and required home-jurisdiction match for market-based rules
+(breaking extraterritorial reach). Both evaluators now share the same semantics
+and the golden eval fixture (`evals/cases/applicability-golden.json`) is checked
+against both JS and Python in tests.
+
+### Finding 3 note (2026-12)
+
+Still client-side BYOK by design for a static deployment. Mitigations added:
+provider request helper validates HTTP errors/JSON, keys are only sent to fixed
+provider endpoints, and `SECURITY.md` documents the limitation and residual risk.
+A server-side proxy remains the recommended future upgrade.
+
 ## UI/UX Improvement Ideas
 
 - Replace the markets multi-select with searchable chips. Cmd/Ctrl-click is hard to discover and awkward on mobile.

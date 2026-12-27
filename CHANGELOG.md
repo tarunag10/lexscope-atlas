@@ -1,5 +1,64 @@
 # Changelog — LexScope Atlas
 
+## [Unreleased]
+
+## [3.1.0] — Hardening
+
+### Security
+- Escaped all untrusted output in `chat.html`, `dashboard.html`, and
+  `frontend/index.html` (imported/AI/news/profile text previously reached
+  `innerHTML` raw); chat now uses the shared `escapeHtml` helper.
+- Added request-body size cap (`MAX_BODY_BYTES`, default 1 MB), import item cap,
+  JSON-object validation, and 400 (not 500) responses for malformed imports.
+- Added security headers (nosniff, X-Frame-Options, Referrer-Policy,
+  Permissions-Policy, CSP) and JSON 404s for unknown `/api/*` routes.
+- `scripts/sync_regulations.py` now rejects non-HTTP(S) and private/loopback/
+  link-local host URLs (SSRF guard) and caps source download size.
+- `frontend/index.html` escapes all rendered regulation fields and only allows
+  http(s) source links.
+- CSV export neutralises spreadsheet formula injection and quotes every field.
+- Hardened storage/JSON parsing (`safeJsonParse`, `readJsonStorage`) so corrupt
+  `localStorage`/`sessionStorage`/URL data can no longer break page load.
+
+### Fixed
+- Python API evaluator now mirrors the browser engine: branch rules, exemption
+  carve-outs, thresholds, entity-type scope, and extraterritorial market reach.
+  Previously the API disagreed with `engine.js` on the same profiles.
+- `evaluate_regulation` applied `exemptions`/`thresholds` only when present at
+  the top level; the seed catalogue stores them on each version, so exemptions
+  (e.g. UK micro PSR carve-out, EU DMA micro/SME carve-out) were silently ignored.
+- `validate_profile` and `/api/check` now validate numeric thresholds and entity
+  types and return actionable 400 errors.
+- `parseDate` / `chooseVersion` reject malformed or rolled-over dates
+  (`2024-02-31`) and never throw on null profile markets.
+- `evaluateOne` honours `entity_types_any` supplied inside `conditions`.
+- `parseCsv` uses a `Map` for code grouping (no `constructor`/`prototype`
+  collisions) and safe version parsing.
+- `canonicalize` tolerates non-array input and ignores non-object entries.
+- Frontend: guarded corrupt cached data (countries/rates/checklist/saved
+  profiles), added evaluation error handling, clearer empty-AI-response
+  messaging, and preserved entity type when applying shared/saved profiles.
+- Dashboard: skips non-array stored results and missing Chart.js gracefully.
+- Accessibility: `aria-label` on theme toggles, `aria-current` on active nav
+  link, `role=status`/`aria-live` on toasts and results, labelled chat input,
+  visible `:focus-visible` styles and `.sr-only` utility.
+- `scripts/*`: replaced deprecated `datetime.utcnow()`; `backend/server.py`
+  accepts `--host/--port` (defaults `127.0.0.1:8080`).
+
+### Added
+- Deterministic golden evals: `evals/cases/applicability-golden.json` (8 company
+  profiles over the seed catalogue) with `scripts/run-evals.mjs` (`--update` to
+  regenerate), run in Vitest (`tests/evals.test.js`) and Python
+  (`tests/test_evals.py`, checks API/engine parity).
+- `tests/hardening.test.js` (engine/shared hardening + backend parity) and
+  `tests/test_backend_hardening.py` (HTTP limits, security headers, import
+  validation/rollback, parity with golden cases).
+- `npm run test:evals` and `npm run test:all` scripts.
+- `LICENSE` (MIT), `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`,
+  `.editorconfig`, `.github/dependabot.yml`, PR and issue templates.
+- API `/api/check` and `frontend/index.html` now surface the
+  "scope triage only — not legal advice" disclaimer.
+
 ## v3.0.0 — 2026-03-20
 
 ### New Features

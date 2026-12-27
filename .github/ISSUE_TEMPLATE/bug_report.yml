@@ -1,0 +1,48 @@
+name: Bug report
+description: Report incorrect behaviour, a bad evaluation result, or a UI issue.
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please do not include API keys or personal data.
+        For security issues, follow SECURITY.md instead of filing a public issue.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe the actual behaviour, including the regulation code and confidence shown.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open index.html (or the deployed app)
+        2. Select jurisdiction / industry / product type / markets / as-of date
+        3. Click Evaluate
+    validations:
+      required: true
+  - type: input
+    id: profile
+    attributes:
+      label: Evaluation profile (if relevant)
+      placeholder: "jurisdiction=IN, industry=TECHNOLOGY, product_type=AI_SAAS, company_size=ENTERPRISE, as_of_date=2025-06-01"
+  - type: input
+    id: version
+    attributes:
+      label: Version / commit
+      placeholder: "package.json version or commit SHA"
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: "Browser, OS, local preview vs deployment"
