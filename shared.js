@@ -33,9 +33,37 @@ export function safeUrl(value) {
   }
 }
 
+// ── CSV ──
+export function csvField(value) {
+  let text = String(value ?? "");
+  // Neutralise spreadsheet formula injection in exports.
+  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+  return `"${text.replace(/"/g, '""')}"`;
+}
+
+// ── Safe JSON / Storage ──
+export function safeJsonParse(text, fallback = null) {
+  if (typeof text !== "string" || !text.trim()) return fallback;
+  try {
+    const value = JSON.parse(text);
+    return value === null || value === undefined ? fallback : value;
+  } catch {
+    return fallback;
+  }
+}
+
+export function readJsonStorage(storage, key, fallback) {
+  try {
+    const parsed = safeJsonParse(storage.getItem(key), fallback);
+    return parsed === null || typeof parsed !== "object" ? fallback : parsed;
+  } catch {
+    return fallback;
+  }
+}
+
 // ── API Keys ──
 export function getApiKeys() {
-  return JSON.parse(localStorage.getItem(API_KEYS_KEY) || "{}");
+  return readJsonStorage(localStorage, API_KEYS_KEY, {});
 }
 export function saveApiKeys(keys) {
   localStorage.setItem(API_KEYS_KEY, JSON.stringify(keys));
@@ -122,7 +150,7 @@ export function renderNav(activePage) {
   nav.className = "site-nav";
   nav.setAttribute("aria-label", "Primary");
   const navLinks = pages.map((p) =>
-    `<a href="${p.href}" class="nav-link${p.id === activePage ? " active" : ""}">${p.label}</a>`
+    `<a href="${p.href}" class="nav-link${p.id === activePage ? " active" : ""}"${p.id === activePage ? ' aria-current="page"' : ""}>${p.label}</a>`
   ).join("");
   nav.innerHTML = `
     <button
@@ -198,8 +226,9 @@ export async function loadCatalog() {
   } catch (_err) {
     auto = [];
   }
-  const local = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-  const merged = canonicalize([...seed, ...auto, ...local]);
+  const local = readJsonStorage(localStorage, STORAGE_KEY, []);
+  const localItems = Array.isArray(local) ? local : [];
+  const merged = canonicalize([...seed, ...auto, ...localItems]);
   const dedup = new Map();
   for (const item of merged) {
     dedup.set(item.code, item);
@@ -207,125 +236,76 @@ export async function loadCatalog() {
   return Array.from(dedup.values());
 }
 
-// ── Multi-Provider AI ──
+// ── AI Provider Requests ──
+// Keys are bring-your-own and stay in this browser only. No request is sent
+// without an explicit user-configured provider key.
+export const AI_PROVIDERS = {
+  gemini: {
+    label: "Gemini",
+    url: (key) => `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(key)}`,
+    headers: (key) => ({ "Content-Type": "application/json" }),
+    body: (messages) => ({
+      contents: messages.map((m) => ({
+        role: m.role === "assistant" ? "model" : "user",
+        parts: [{ text: m.content }],
+      })),
+    }),
+    extract: (data) => data?.candidates?.[0]?.content?.parts?.[0]?.text || "",
+  },
+  openai: {
+    label: "OpenAI",
+    url: () => "https://api.openai.com/v1/chat/completions",
+    headers: (key) => ({ "Content-Type": "application/json", Authorization: `Bearer ${key}` }),
+    body: (messages) => ({ model: "gpt-4o-mini", messages }),
+    extract: (data) => data?.choices?.[0]?.message?.content || "",
+  },
+  groq: {
+    label: "Groq",
+    url: () => "https://api.groq.com/openai/v1/chat/completions",
+    headers: (key) => ({ "Content-Type": "application/json", Authorization: `Bearer ${key}` }),
+    body: (messages) => ({ model: "llama-3.3-70b-versatile", messages }),
+    extract: (data) => data?.choices?.[0]?.message?.content || "",
+  },
+};
+
+export async function requestAI(provider, key, messages) {
+  const spec = AI_PROVIDERS[provider];
+  if (!spec || !key) throw new Error("NO_KEY");
+
+  let resp;
+  try {
+    resp = await fetch(spec.url(key), {
+      method: "POST",
+      headers: spec.headers(key),
+      body: JSON.stringify(spec.body(messages)),
+    });
+  } catch (_err) {
+    throw new Error(`${spec.label} request failed. Check your connection and try again.`);
+  }
+
+  let data = null;
+  try {
+    data = await resp.json();
+  } catch (_err) {
+    data = null;
+  }
+
+  if (!resp.ok) {
+    const message = data?.error?.message || data?.message || `${spec.label} API error (HTTP ${resp.status})`;
+    throw new Error(String(message));
+  }
+  if (data?.error) throw new Error(data.error.message || `${spec.label} API error`);
+  return spec.extract(data || {});
+}
+
 export async function callAI(prompt) {
   const keys = getApiKeys();
   const provider = keys.aiProvider || "gemini";
-
-  if (provider === "gemini") {
-    if (!keys.gemini) throw new Error("NO_KEY");
-    const resp = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${keys.gemini}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: prompt }] }]
-        })
-      }
-    );
-    const data = await resp.json();
-    if (data.error) throw new Error(data.error.message || "Gemini API error");
-    return data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-  }
-
-  if (provider === "openai") {
-    if (!keys.openai) throw new Error("NO_KEY");
-    const resp = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${keys.openai}`
-      },
-      body: JSON.stringify({
-        model: "gpt-4o-mini",
-        messages: [{ role: "user", content: prompt }]
-      })
-    });
-    const data = await resp.json();
-    if (data.error) throw new Error(data.error.message || "OpenAI API error");
-    return data?.choices?.[0]?.message?.content || "";
-  }
-
-  if (provider === "groq") {
-    if (!keys.groq) throw new Error("NO_KEY");
-    const resp = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${keys.groq}`
-      },
-      body: JSON.stringify({
-        model: "llama-3.3-70b-versatile",
-        messages: [{ role: "user", content: prompt }]
-      })
-    });
-    const data = await resp.json();
-    if (data.error) throw new Error(data.error.message || "Groq API error");
-    return data?.choices?.[0]?.message?.content || "";
-  }
-
-  throw new Error("NO_KEY");
+  return requestAI(provider, keys[provider], [{ role: "user", content: prompt }]);
 }
 
 export async function callAIChat(messages) {
   const keys = getApiKeys();
   const provider = keys.aiProvider || "gemini";
-
-  if (provider === "gemini") {
-    if (!keys.gemini) throw new Error("NO_KEY");
-    const contents = messages.map(m => ({
-      role: m.role === "assistant" ? "model" : m.role,
-      parts: [{ text: m.content }]
-    }));
-    const resp = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${keys.gemini}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contents })
-      }
-    );
-    const data = await resp.json();
-    if (data.error) throw new Error(data.error.message || "Gemini API error");
-    return data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-  }
-
-  if (provider === "openai") {
-    if (!keys.openai) throw new Error("NO_KEY");
-    const resp = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${keys.openai}`
-      },
-      body: JSON.stringify({
-        model: "gpt-4o-mini",
-        messages: messages.map(m => ({ role: m.role, content: m.content }))
-      })
-    });
-    const data = await resp.json();
-    if (data.error) throw new Error(data.error.message || "OpenAI API error");
-    return data?.choices?.[0]?.message?.content || "";
-  }
-
-  if (provider === "groq") {
-    if (!keys.groq) throw new Error("NO_KEY");
-    const resp = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${keys.groq}`
-      },
-      body: JSON.stringify({
-        model: "llama-3.3-70b-versatile",
-        messages: messages.map(m => ({ role: m.role, content: m.content }))
-      })
-    });
-    const data = await resp.json();
-    if (data.error) throw new Error(data.error.message || "Groq API error");
-    return data?.choices?.[0]?.message?.content || "";
-  }
-
-  throw new Error("NO_KEY");
+  return requestAI(provider, keys[provider], messages.map((m) => ({ role: m.role, content: m.content })));
 }

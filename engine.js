@@ -77,7 +77,18 @@ export const BRANCH_RULES = [
 ];
 
 export function parseDate(str) {
-  return new Date(`${str}T00:00:00Z`);
+  if (str instanceof Date) return str;
+  const raw = String(str ?? "").trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return new Date(NaN);
+  const d = new Date(`${raw}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return new Date(NaN);
+  // Reject dates that roll over (e.g. 2024-02-31 -> 2024-03-02).
+  if (d.toISOString().slice(0, 10) !== raw) return new Date(NaN);
+  return d;
+}
+
+export function isValidIsoDate(str) {
+  return !Number.isNaN(parseDate(str).getTime());
 }
 
 export function normalizeArray(value) {
@@ -116,17 +127,19 @@ export function normalizeThresholds(raw) {
 
 export function normalizeExemptions(raw) {
   const ex = raw || {};
+  const thresholds = normalizeThresholds(ex);
   return {
     company_sizes_any: normalizeArray(ex.company_sizes_any),
     entity_types_any: normalizeArray(ex.entity_types_any),
-    max_annual_revenue_usd: normalizeThresholds(ex).max_annual_revenue_usd,
-    max_annual_turnover_usd: normalizeThresholds(ex).max_annual_turnover_usd,
-    max_monthly_active_users: normalizeThresholds(ex).max_monthly_active_users,
+    max_annual_revenue_usd: thresholds.max_annual_revenue_usd,
+    max_annual_turnover_usd: thresholds.max_annual_turnover_usd,
+    max_monthly_active_users: thresholds.max_monthly_active_users,
   };
 }
 
 export function canonicalize(items) {
-  return items.map((item) => {
+  if (!Array.isArray(items)) return [];
+  return items.filter((item) => item && typeof item === "object" && !Array.isArray(item)).map((item) => {
     const versions = item.versions && Array.isArray(item.versions) ? item.versions : [{
       version: Number(item.version || 1),
       effective_from: item.effective_from || "2020-01-01",
@@ -160,9 +173,12 @@ export function canonicalize(items) {
 
 export function chooseVersion(reg, asOf) {
   const day = parseDate(asOf);
+  if (Number.isNaN(day.getTime())) return null;
   const matches = reg.versions.filter((v) => {
     const start = parseDate(v.effective_from);
     const end = v.repealed_on ? parseDate(v.repealed_on) : null;
+    if (Number.isNaN(start.getTime())) return false;
+    if (end && Number.isNaN(end.getTime())) return false;
     return start <= day && (!end || day < end);
   });
   if (!matches.length) return null;
@@ -193,9 +209,13 @@ export function evaluateBranchRules(profile) {
 }
 
 export function evaluateOne(profile, reg, version, branchContext) {
-  const c = version.conditions;
-  const t = version.thresholds || {};
-  const ex = version.exemptions || {};
+  const c = normalizeConditions(version.conditions);
+  const t = normalizeThresholds(version.thresholds);
+  const ex = normalizeExemptions(version.exemptions);
+  const markets = Array.isArray(profile.markets) ? profile.markets : [];
+  const entityTypesAny = version.entity_types_any && version.entity_types_any.length
+    ? version.entity_types_any
+    : (c.entity_types_any || []);
   const checks = [];
   const addCheck = (id, label, status, detail) => checks.push({ id, label, status, detail });
   const passFail = (condition, passDetail, failDetail) => condition ? ["pass", passDetail] : ["fail", failDetail];
@@ -206,7 +226,7 @@ export function evaluateOne(profile, reg, version, branchContext) {
   // Jurisdiction + market: market-based regulations (those with markets_any populated)
   // apply when the company serves those markets, regardless of home jurisdiction.
   const homeJurMatch = match(profile.jurisdiction, c.jurisdictions_any);
-  const marketsOverlap = c.markets_any.length > 0 && profile.markets.some((m) => c.markets_any.includes(m));
+  const marketsOverlap = c.markets_any.length > 0 && markets.some((m) => c.markets_any.includes(m));
 
   if (c.markets_any.length > 0) {
     // Market-based regulation: pass jurisdiction if home matches OR markets overlap
@@ -253,9 +273,9 @@ export function evaluateOne(profile, reg, version, branchContext) {
   );
   addCheck("company_size", "Company size", status, detail);
 
-  if ((version.entity_types_any || []).length) {
+  if (entityTypesAny.length) {
     [status, detail] = passFail(
-      version.entity_types_any.includes(profile.entity_type),
+      entityTypesAny.includes(profile.entity_type),
       "Entity type is in scope.",
       "Entity type is outside this rule scope."
     );
@@ -310,10 +330,9 @@ export function evaluateOne(profile, reg, version, branchContext) {
 
   const hardFailures = checks.filter((k) => k.status === "fail" && k.id !== "exemptions");
   let applicable = hardFailures.length === 0 && !exemptionTriggered;
-  let branchApplied = false;
-  if (!applicable && branchContext.forcedCodes.has(reg.code)) {
+  const branchApplied = !applicable && branchContext.forcedCodes.has(reg.code);
+  if (branchApplied) {
     applicable = true;
-    branchApplied = true;
     addCheck("branching", "Conditional branching", "pass", branchContext.explanations.join(" "));
   } else if (branchContext.explanations.length) {
     addCheck("branching", "Conditional branching", "neutral", "Branch rule exists but does not target this regulation.");
@@ -383,28 +402,29 @@ export function parseCsv(text) {
   const headers = parseCsvLine(lines[0]).map(h => h.trim());
   const rows = lines.slice(1).map((line) => {
     const cols = parseCsvLine(line);
-    const row = {};
+    const row = Object.create(null);
     headers.forEach((h, i) => row[h] = (cols[i] || "").trim());
     return row;
   });
 
-  const byCode = {};
+  // Map keyed by code: avoids Object.prototype collisions (e.g. code "constructor").
+  const byCode = new Map();
   for (const row of rows) {
     const code = (row.code || "").toUpperCase();
     if (!code) continue;
-    if (!byCode[code]) {
-      byCode[code] = {
+    if (!byCode.has(code)) {
+      byCode.set(code, {
         code,
         name: row.name,
         authority: row.authority,
         summary: row.summary,
         source_url: row.source_url,
         versions: []
-      };
+      });
     }
     const split = (value) => String(value || "").replace(/\|/g, ",").split(",").map(s => s.trim()).filter(Boolean);
-    byCode[code].versions.push({
-      version: Number(row.version || 1),
+    byCode.get(code).versions.push({
+      version: Number(row.version || 1) || 1,
       effective_from: row.effective_from || "2020-01-01",
       repealed_on: row.repealed_on || null,
       status: (row.status || "ACTIVE").toUpperCase(),
@@ -435,7 +455,7 @@ export function parseCsv(text) {
       }
     });
   }
-  return Object.values(byCode);
+  return Array.from(byCode.values());
 }
 
 // ── New Tier 2 Functions ──
@@ -468,24 +488,27 @@ export function profileToParams(profile) {
 }
 
 export function paramsToProfile(params) {
-  const get = (key) => params.get(key) || "";
+  const get = (key) => (params.get(key) || "").trim();
   const num = (key) => { const v = params.get(key); return v ? toNumberOrNull(v) : null; };
+  const code = (key) => get(PROFILE_PARAM_MAP[key]).toUpperCase();
+  const dateValue = get(PROFILE_PARAM_MAP.as_of_date);
   return {
-    jurisdiction: get(PROFILE_PARAM_MAP.jurisdiction),
-    industry: get(PROFILE_PARAM_MAP.industry),
-    company_size: get(PROFILE_PARAM_MAP.company_size),
-    product_type: get(PROFILE_PARAM_MAP.product_type),
-    entity_type: get(PROFILE_PARAM_MAP.entity_type),
+    jurisdiction: code("jurisdiction"),
+    industry: code("industry"),
+    company_size: code("company_size"),
+    product_type: code("product_type"),
+    entity_type: code("entity_type"),
     annual_revenue_usd: num(PROFILE_PARAM_MAP.annual_revenue_usd),
     annual_turnover_usd: num(PROFILE_PARAM_MAP.annual_turnover_usd),
     monthly_active_users: num(PROFILE_PARAM_MAP.monthly_active_users),
-    as_of_date: get(PROFILE_PARAM_MAP.as_of_date),
-    markets: get(PROFILE_PARAM_MAP.markets) ? get(PROFILE_PARAM_MAP.markets).split(",") : [],
+    as_of_date: isValidIsoDate(dateValue) ? dateValue : "",
+    markets: get(PROFILE_PARAM_MAP.markets).split(",").map(s => s.trim().toUpperCase()).filter(Boolean),
   };
 }
 
 export function buildTimeline(reg, asOfDate) {
-  const asOf = asOfDate ? parseDate(asOfDate) : new Date();
+  const parsed = asOfDate ? parseDate(asOfDate) : null;
+  const asOf = parsed && !Number.isNaN(parsed.getTime()) ? parsed : new Date();
   return reg.versions
     .slice()
     .sort((a, b) => parseDate(a.effective_from) - parseDate(b.effective_from))
