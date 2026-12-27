@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 import json
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List
 
@@ -31,6 +31,8 @@ def normalize_conditions(raw: Dict[str, Any]) -> Dict[str, List[str]]:
 def canonicalize(items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     out: List[Dict[str, Any]] = []
     for item in items:
+        if not isinstance(item, dict):
+            continue
         code = str(item.get("code", "")).strip().upper()
         if not code:
             continue
@@ -90,7 +92,7 @@ def main() -> None:
         merged[item["code"]] = item
 
     output = {
-        "generated_at": datetime.utcnow().replace(microsecond=0).isoformat() + "Z",
+        "generated_at": datetime.now(timezone.utc).replace(microsecond=0, tzinfo=None).isoformat() + "Z",
         "description": "Master snapshot of current app regulation catalog (seed + auto-sourced)",
         "regulation_count": len(merged),
         "items": sorted(merged.values(), key=lambda x: x["code"]),

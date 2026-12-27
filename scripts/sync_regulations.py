@@ -2,20 +2,55 @@
 import argparse
 import csv
 import io
+import ipaddress
 import json
 import urllib.request
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_SOURCES = ROOT / "data" / "regulation_sources.json"
 DEFAULT_OUTPUT = ROOT / "data" / "regulations.auto.json"
 
 
+MAX_SOURCE_BYTES = 5_000_000
+
+
+class UnsafeSourceError(ValueError):
+    """Raised when a configured remote source targets a non-public host."""
+
+
+def _assert_public_http_url(location: str) -> None:
+    parsed = urlsplit(location)
+    if parsed.scheme not in ("http", "https"):
+        raise UnsafeSourceError(f"Unsupported URL scheme: {parsed.scheme!r}")
+    host = parsed.hostname
+    if not host:
+        raise UnsafeSourceError("Remote source URL must include a hostname")
+    if host.lower() in ("localhost", "localhost.localdomain"):
+        raise UnsafeSourceError("Remote source URL must not target localhost")
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        address = None
+    if address is not None and (
+        address.is_private or address.is_loopback or address.is_link_local or address.is_reserved
+    ):
+        raise UnsafeSourceError("Remote source URL must not target a private or loopback address")
+
+
 def read_text(location: str) -> str:
     if location.startswith("http://") or location.startswith("https://"):
+        _assert_public_http_url(location)
         with urllib.request.urlopen(location, timeout=20) as response:
-            return response.read().decode("utf-8")
+            data = response.read(MAX_SOURCE_BYTES + 1)
+        if len(data) > MAX_SOURCE_BYTES:
+            raise ValueError(f"Remote source exceeds {MAX_SOURCE_BYTES} bytes")
+        return data.decode("utf-8")
+    if "://" in location:
+        raise UnsafeSourceError("Only file paths and http(s) URLs are supported for sources")
     return Path(location).read_text(encoding="utf-8")
 
 
@@ -100,6 +135,8 @@ def normalize_conditions(conditions: Dict[str, Any]) -> Dict[str, List[str]]:
 def canonicalize(items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     canon = []
     for item in items:
+        if not isinstance(item, dict):
+            continue
         code = str(item.get("code", "")).strip().upper()
         if not code:
             continue
@@ -176,7 +213,7 @@ def sync(sources_path: Path, output_path: Path) -> Dict[str, Any]:
         processed += 1
 
     payload = {
-        "generated_at": __import__("datetime").datetime.utcnow().replace(microsecond=0).isoformat() + "Z",
+        "generated_at": datetime.now(timezone.utc).replace(microsecond=0, tzinfo=None).isoformat() + "Z",
         "source_registry": str(sources_path),
         "source_count": processed,
         "regulations": sorted(merged.values(), key=lambda x: x["code"]),
