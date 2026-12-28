@@ -117,12 +117,21 @@ class ServerHardeningTest(unittest.TestCase):
         self.assertEqual(data["error"], "JSON payload must be an object")
 
     def test_oversized_body_is_rejected_with_413(self):
-        big = json.dumps({"data": "x" * (server.MAX_BODY_BYTES + 10)}).encode()
-        status, data, _ = self.request(
-            "POST", "/api/admin/import", body=big, headers={"Content-Type": "application/json"}
-        )
-        self.assertEqual(status, 413)
-        self.assertIn("exceeds", data["error"])
+        # Send only the headers: the server must reject the declared size
+        # before reading the body. Sending the full oversized payload races
+        # the server's early response and socket close (BrokenPipeError).
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+        try:
+            conn.putrequest("POST", "/api/admin/import")
+            conn.putheader("Content-Type", "application/json")
+            conn.putheader("Content-Length", str(server.MAX_BODY_BYTES + 1))
+            conn.endheaders()
+            response = conn.getresponse()
+            self.assertEqual(response.status, 413)
+            data = json.loads(response.read().decode("utf-8"))
+            self.assertIn("exceeds", data["error"])
+        finally:
+            conn.close()
 
     def test_invalid_content_length_is_400(self):
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
