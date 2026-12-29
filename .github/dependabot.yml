@@ -5,6 +5,12 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
+    # vitest 5 requires Node >=22.12 while the project retains Node 20 (see PR
+    # "Upgrade to Vitest 4 while retaining Node 20"); keep Dependabot from
+    # reopening the unmergeable vitest 5 PR.
+    ignore:
+      - dependency-name: "vitest"
+        update-types: ["version-update:semver-major"]
     groups:
       npm-minor-patch:
         patterns: ["*"]
